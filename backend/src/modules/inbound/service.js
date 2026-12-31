@@ -199,6 +199,12 @@ export function updatePutAwayTask(taskId, { status, processedQty, quantity } = {
     err.code = 'TASK_NOT_FOUND';
     throw err;
   }
+  if (task.status === 'completed') {
+    const err = new Error(`Put-away task ${taskId} is already completed and cannot be updated`);
+    err.status = 400;
+    err.code = 'TASK_ALREADY_COMPLETED';
+    throw err;
+  }
   const rawQty = processedQty !== undefined ? processedQty : quantity;
   if (rawQty !== undefined) {
     const qty = Number(rawQty);
