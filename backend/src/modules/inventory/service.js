@@ -1,42 +1,55 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+import { enrichSku } from './enrichment.js';
 
 function inventoryError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
 }
 
-function enrichSku(sku) {
-  const available = Math.max(0, sku.onHand - sku.reserved);
-  const daysOfSupply = sku.velocity30d > 0 ? Number(((available / sku.velocity30d) * 30).toFixed(1)) : 999;
-  let status = 'healthy';
-  if (sku.onHand <= Math.floor(sku.reorderPoint * 0.5)) status = 'critical';
-  else if (sku.onHand <= sku.reorderPoint) status = 'low';
-  else if (sku.daysSinceLastMove >= 60) status = 'dead';
-
-  return {
-    ...sku,
-    available,
-    daysOfSupply,
-    stockValue: Math.round(sku.onHand * sku.unitCost),
-    status
-  };
+function queryText(query, key, allowed) {
+  const value = query?.[key];
+  if (value == null) return '';
+  if (typeof value !== 'string') {
+    throw inventoryError(400, 'VALIDATION_ERROR', key + ' must be a string');
+  }
+  const text = value.trim();
+  if (!text || !allowed) return text;
+  const match = allowed.find((option) => option.toLowerCase() === text.toLowerCase());
+  if (!match) {
+    throw inventoryError(400, 'VALIDATION_ERROR', key + ' must be one of: ' + allowed.join(', '));
+  }
+  return match;
 }
 
-export function listSkus({ search = '', zoneId = '', abcClass = '', status = '' } = {}) {
-  const db = getDb();
-  let items = db.skus.map(enrichSku);
-  if (search) {
-    const q = search.toLowerCase();
-    items = items.filter(
-      (s) =>
-        s.id.toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q) ||
-        s.category.toLowerCase().includes(q) ||
-        s.bin.toLowerCase().includes(q)
-    );
+export function listSkus(query = {}) {
+  const search = queryText(query, 'search').toLowerCase();
+  const zoneId = queryText(query, 'zoneId');
+  const abcClass = queryText(query, 'abcClass', ['A', 'B', 'C']);
+  const status = queryText(query, 'status', ['critical', 'low', 'healthy', 'dead']);
+  const sortBy = queryText(query, 'sortBy', ['name', 'available', 'stockValue']);
+  const sortOrder = queryText(query, 'sortOrder', ['asc', 'desc']);
+
+  const items = [];
+  for (const sku of getDb().skus) {
+    if (zoneId && sku.zoneId !== zoneId) continue;
+    if (abcClass && sku.abcClass !== abcClass) continue;
+    if (search) {
+      const fields = [sku.id, sku.name, sku.category, sku.bin];
+      if (!fields.some((field) => String(field ?? '').toLowerCase().includes(search))) continue;
+    }
+
+    const item = enrichSku(sku);
+    if (!status || item.status === status) items.push(item);
   }
-  if (zoneId) items = items.filter((s) => s.zoneId === zoneId);
-  if (abcClass) items = items.filter((s) => s.abcClass === abcClass);
-  if (status) items = items.filter((s) => s.status === status);
+
+  if (sortBy) {
+    const direction = sortOrder === 'desc' ? -1 : 1;
+    items.sort((a, b) => {
+      const comparison = sortBy === 'name'
+        ? String(a.name ?? '').localeCompare(String(b.name ?? ''))
+        : a[sortBy] - b[sortBy];
+      return direction * comparison;
+    });
+  }
   return items;
 }
 
