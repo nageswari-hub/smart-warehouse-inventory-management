@@ -1,0 +1,247 @@
+import React, { useEffect, useState } from 'react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { Truck, Clock, AlertTriangle, Package, Plus, ArrowRight } from 'lucide-react';
+import { KpiCard, StatusBadge } from '../../components/ui/UiPrimitives.jsx';
+import { outboundApi } from './api.js';
+
+const NEXT_ORDER_STATUS = {
+  pending: 'picking',
+  picking: 'packing',
+  packing: 'ready_to_ship',
+  ready_to_ship: 'shipped'
+};
+
+export default function OutboundDashboard() {
+  const [summary, setSummary] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [dispatches, setDispatches] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
+  const [error, setError] = useState('');
+
+  const loadData = async () => {
+    try {
+      setError('');
+      const [s, o, d] = await Promise.all([
+        outboundApi.getSummary(),
+        outboundApi.getOrders({ status: statusFilter, priority: priorityFilter, search }),
+        outboundApi.getDispatches()
+      ]);
+      setSummary(s);
+      setOrders(o);
+      setDispatches(d);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [statusFilter, priorityFilter, search]);
+
+  const handleCreateOrder = async (e) => {
+    e.preventDefault();
+    try {
+      await outboundApi.createOrder(form);
+      setForm({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
+      setShowCreate(false);
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleAdvance = async (order) => {
+    const next = NEXT_ORDER_STATUS[order.status];
+    if (!next) return;
+    try {
+      await outboundApi.updateOrderStatus(order.id, next, order.picker || 'M. Crew');
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDispatchStatus = async (id, status) => {
+    try {
+      await outboundApi.updateDispatchStatus(id, status);
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  if (!summary) return <div className="empty-state">Loading outbound fulfillment...</div>;
+
+  const pipelineData = [
+    { stage: 'Pending', count: summary.pending },
+    { stage: 'Picking', count: summary.picking },
+    { stage: 'Packing', count: summary.packing },
+    { stage: 'Ready', count: summary.ready_to_ship },
+    { stage: 'Shipped', count: summary.shipped },
+    { stage: 'Exception', count: summary.exception }
+  ];
+
+  return (
+    <div>
+      {error && <div className="error-banner">{error}</div>}
+
+      <div className="kpi-grid">
+        <KpiCard title="Active Fulfillment Orders" value={summary.totalOrders - summary.shipped} subtitle={`$${summary.totalValue.toLocaleString()} total pipeline value`} icon={Package} iconBg="#eff6ff" iconColor="#2563eb" />
+        <KpiCard title="SLA Cutoff at Risk (<3h)" value={summary.slaAtRisk} subtitle="Prioritize pick/pack waves" icon={Clock} iconBg="#fffbeb" iconColor="#d97706" />
+        <KpiCard title="Exceptions / Backorders" value={summary.exception} subtitle="Short-stock holds" icon={AlertTriangle} iconBg="#fef2f2" iconColor="#dc2626" />
+        <KpiCard title="Active Carrier Dispatches" value={summary.activeDispatches} subtitle={`${summary.shipped} orders shipped`} icon={Truck} iconBg="#ecfdf5" iconColor="#059669" />
+      </div>
+
+      <div className="card" style={{ marginBottom: 20 }}>
+        <div className="card-header">
+          <div>
+            <h3 className="card-title">Sales Order Fulfillment Pipeline</h3>
+            <p className="card-sub">Advance orders from Pending → Picking → Packing → Ready to Ship → Shipped</p>
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={() => setShowCreate((v) => !v)}>
+            <Plus size={14} /> {showCreate ? 'Cancel' : 'New Order'}
+          </button>
+        </div>
+
+        {showCreate && (
+          <form className="form-grid" onSubmit={handleCreateOrder}>
+            <input className="input" placeholder="Customer Name *" required value={form.customer} onChange={(e) => setForm({ ...form, customer: e.target.value })} />
+            <input className="input" placeholder="SKU ID (e.g. SKU-1001)" required value={form.skuId} onChange={(e) => setForm({ ...form, skuId: e.target.value })} />
+            <input className="input" type="number" min="1" placeholder="Quantity" required value={form.qty} onChange={(e) => setForm({ ...form, qty: Number(e.target.value) })} />
+            <select className="select" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="normal">Normal</option>
+            </select>
+            <input className="input" placeholder="Carrier" value={form.carrier} onChange={(e) => setForm({ ...form, carrier: e.target.value })} />
+            <button type="submit" className="btn btn-primary">Create Order</button>
+          </form>
+        )}
+
+        <div className="toolbar">
+          <input className="input" placeholder="Search order ID, customer, carrier, SKU..." style={{ minWidth: 240 }} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All Stages</option>
+            <option value="pending">Pending</option>
+            <option value="picking">Picking</option>
+            <option value="packing">Packing</option>
+            <option value="ready_to_ship">Ready to Ship</option>
+            <option value="shipped">Shipped</option>
+            <option value="exception">Exception</option>
+          </select>
+          <select className="select" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+            <option value="">All Priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+          </select>
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>SKU / Qty</th>
+                <th>Priority</th>
+                <th>Carrier</th>
+                <th>SLA Cutoff</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id}>
+                  <td><strong>{o.id}</strong></td>
+                  <td>
+                    <div style={{ fontWeight: 500, color: '#0f172a' }}>{o.customer}</div>
+                    <div style={{ fontSize: 11.5, color: '#64748b' }}>{o.channel} • ${o.value.toLocaleString()}</div>
+                  </td>
+                  <td>{o.skuId} × {o.qty}</td>
+                  <td><StatusBadge status={o.priority} /></td>
+                  <td>{o.carrier}</td>
+                  <td>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                  <td>
+                    <StatusBadge status={o.status} />
+                    {o.note && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 3 }}>{o.note}</div>}
+                  </td>
+                  <td>
+                    {NEXT_ORDER_STATUS[o.status] && (
+                      <button className="btn btn-primary btn-sm" onClick={() => handleAdvance(o)}>
+                        {NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid-2">
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h3 className="card-title">Carrier Dispatch Queue</h3>
+              <p className="card-sub">Staged trailers, tracking numbers, and delivery updates</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Dispatch</th><th>Order</th><th>Carrier</th><th>Tracking</th><th>Door</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                {dispatches.map((d) => (
+                  <tr key={d.id}>
+                    <td><strong>{d.id}</strong></td>
+                    <td>{d.orderId}</td>
+                    <td>{d.carrier}</td>
+                    <td><code>{d.trackingNo}</code></td>
+                    <td>{d.dockDoor}</td>
+                    <td><StatusBadge status={d.status} /></td>
+                    <td>
+                      {d.status === 'staged' && (
+                        <button className="btn btn-sm" onClick={() => handleDispatchStatus(d.id, 'in_transit')}>Dispatch</button>
+                      )}
+                      {d.status === 'in_transit' && (
+                        <button className="btn btn-primary btn-sm" onClick={() => handleDispatchStatus(d.id, 'delivered')}>Delivered</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h3 className="card-title">Fulfillment Stage Counts</h3>
+              <p className="card-sub">Live order distribution across outbound stages</p>
+            </div>
+          </div>
+          <div style={{ width: '100%', height: 240 }}>
+            <ResponsiveContainer>
+              <BarChart data={pipelineData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="stage" fontSize={12} stroke="#64748b" />
+                <YAxis allowDecimals={false} fontSize={12} stroke="#64748b" />
+                <Tooltip />
+                <Bar dataKey="count" name="Orders" fill="#059669" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

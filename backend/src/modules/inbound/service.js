@@ -1,0 +1,180 @@
+import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+
+const ALLOWED_STATUSES = ['scheduled', 'arrived', 'receiving', 'qc_pending', 'completed'];
+
+export function getInboundSummary() {
+  const db = getDb();
+  const pos = db.purchaseOrders;
+  const openPOs = pos.filter((p) => p.status !== 'completed').length;
+  const arriving = pos.filter((p) => ['scheduled', 'arrived'].includes(p.status)).length;
+  const receiving = pos.filter((p) => p.status === 'receiving').length;
+  const qcPending = pos.filter((p) => p.status === 'qc_pending').length;
+  const totalExpected = pos.reduce((sum, p) => sum + p.expectedQty, 0);
+  const totalReceived = pos.reduce((sum, p) => sum + p.receivedQty, 0);
+  const pendingPutAway = db.putAwayTasks.filter((t) => t.status !== 'completed').length;
+  const receivingAccuracy = totalExpected
+    ? Number(Math.min(100, (pos.filter((p) => p.status === 'completed').reduce((s, p) => s + p.receivedQty, 0) / Math.max(1, pos.filter((p) => p.status === 'completed').reduce((s, p) => s + p.expectedQty, 0))) * 100).toFixed(1))
+    : 100;
+
+  return {
+    openPOs,
+    arriving,
+    receiving,
+    qcPending,
+    totalExpected,
+    totalReceived,
+    pendingPutAway,
+    receivingAccuracy,
+    avgDockToStockHours: 3.4
+  };
+}
+
+export function listPurchaseOrders({ status = '', search = '' } = {}) {
+  const db = getDb();
+  let items = db.purchaseOrders.map((po) => {
+    const sku = db.skus.find((s) => s.id === po.skuId);
+    const completionPct = po.expectedQty ? Math.round((po.receivedQty / po.expectedQty) * 100) : 0;
+    return { ...po, skuName: sku?.name || po.skuId, completionPct };
+  });
+  if (status) items = items.filter((p) => p.status === status);
+  if (search) {
+    const q = search.toLowerCase();
+    items = items.filter(
+      (p) =>
+        p.id.toLowerCase().includes(q) ||
+        p.supplier.toLowerCase().includes(q) ||
+        p.skuId.toLowerCase().includes(q) ||
+        p.dockDoor.toLowerCase().includes(q)
+    );
+  }
+  return items;
+}
+
+export function createPurchaseOrder(payload) {
+  const db = getDb();
+  if (!payload?.supplier || !payload?.skuId || !payload?.expectedQty) {
+    const err = new Error('supplier, skuId, and expectedQty are required');
+    err.status = 400;
+    err.code = 'VALIDATION_ERROR';
+    throw err;
+  }
+  const sku = db.skus.find((s) => s.id === payload.skuId);
+  const po = {
+    id: nextId('PO'),
+    supplier: String(payload.supplier).trim(),
+    dockDoor: payload.dockDoor || 'DOCK-1',
+    eta: payload.eta || new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
+    status: 'scheduled',
+    expectedQty: Math.max(1, Number(payload.expectedQty)),
+    receivedQty: 0,
+    qcStatus: 'pending',
+    skuId: payload.skuId,
+    unitCost: sku?.unitCost ?? Number(payload.unitCost || 0),
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  db.purchaseOrders.unshift(po);
+  saveDb(db);
+  appendAudit('inbound', 'PO_CREATED', `Created ${po.id} from ${po.supplier} (${po.expectedQty} units of ${po.skuId})`);
+  return { ...po, skuName: sku?.name || po.skuId, completionPct: 0 };
+}
+
+export function updatePurchaseOrderStatus(poId, { status, qcStatus } = {}) {
+  const db = getDb();
+  const po = db.purchaseOrders.find((p) => p.id === poId);
+  if (!po) {
+    const err = new Error(`Purchase order ${poId} not found`);
+    err.status = 404;
+    err.code = 'PO_NOT_FOUND';
+    throw err;
+  }
+  if (status) {
+    if (!ALLOWED_STATUSES.includes(status)) {
+      const err = new Error(`Invalid PO status: ${status}`);
+      err.status = 400;
+      err.code = 'INVALID_STATUS';
+      throw err;
+    }
+    po.status = status;
+  }
+  if (qcStatus) po.qcStatus = qcStatus;
+  if (po.status === 'completed' && po.qcStatus === 'pending') {
+    po.qcStatus = 'passed';
+  }
+  saveDb(db);
+  appendAudit('inbound', 'PO_STATUS_UPDATED', `${po.id} moved to ${po.status}`);
+  return po;
+}
+
+export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' } = {}) {
+  const db = getDb();
+  const po = db.purchaseOrders.find((p) => p.id === poId);
+  if (!po) {
+    const err = new Error(`Purchase order ${poId} not found`);
+    err.status = 404;
+    err.code = 'PO_NOT_FOUND';
+    throw err;
+  }
+  const qty = Number(quantity);
+  if (!Number.isFinite(qty) || qty <= 0) {
+    const err = new Error('Receive quantity must be a positive number');
+    err.status = 400;
+    err.code = 'INVALID_QTY';
+    throw err;
+  }
+  po.receivedQty = Math.min(po.expectedQty, po.receivedQty + qty);
+  po.status = po.receivedQty >= po.expectedQty ? 'qc_pending' : 'receiving';
+
+  const sku = db.skus.find((s) => s.id === po.skuId);
+  if (sku) {
+    sku.onHand += qty;
+    sku.daysSinceLastMove = 0;
+  }
+
+  const task = {
+    id: nextId('PA'),
+    poId: po.id,
+    skuId: po.skuId,
+    qty,
+    targetBin: sku?.bin || 'C-01-01',
+    assignee,
+    status: 'pending',
+    startedAt: new Date().toISOString()
+  };
+  db.putAwayTasks.unshift(task);
+
+  saveDb(db);
+  appendAudit('inbound', 'PO_RECEIVED', `Received ${qty} units on ${po.id} for ${po.skuId}; put-away ${task.id} queued`);
+  return { purchaseOrder: po, putAwayTask: task };
+}
+
+export function listPutAwayTasks() {
+  const db = getDb();
+  return db.putAwayTasks.map((t) => {
+    const sku = db.skus.find((s) => s.id === t.skuId);
+    return { ...t, skuName: sku?.name || t.skuId };
+  });
+}
+
+export function updatePutAwayTask(taskId, { status } = {}) {
+  const db = getDb();
+  const task = db.putAwayTasks.find((t) => t.id === taskId);
+  if (!task) {
+    const err = new Error(`Put-away task ${taskId} not found`);
+    err.status = 404;
+    err.code = 'TASK_NOT_FOUND';
+    throw err;
+  }
+  if (!['pending', 'in_progress', 'completed'].includes(status)) {
+    const err = new Error(`Invalid task status: ${status}`);
+    err.status = 400;
+    err.code = 'INVALID_STATUS';
+    throw err;
+  }
+  task.status = status;
+  if (status === 'in_progress' && !task.startedAt) {
+    task.startedAt = new Date().toISOString();
+  }
+  saveDb(db);
+  appendAudit('inbound', 'PUTAWAY_UPDATED', `Put-away ${task.id} marked ${status}`);
+  return task;
+}
