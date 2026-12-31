@@ -19,6 +19,7 @@ export default function OutboundDashboard() {
   const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
+  const [activeTab, setActiveTab] = useState('orders');
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
 
@@ -87,6 +88,29 @@ export default function OutboundDashboard() {
 
   return (
     <div>
+      <div className="card-header" style={{ marginBottom: 16 }}>
+        <div>
+          <h2 className="card-title" style={{ fontSize: 22 }}>Outbound Fulfillment</h2>
+          <p className="card-sub">Manage sales orders, picking waves, and carrier dispatches</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === 'orders' ? 'btn-primary' : ''}`}
+            onClick={() => setActiveTab('orders')}
+          >
+            Orders ({orders.length})
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === 'dispatches' ? 'btn-primary' : ''}`}
+            onClick={() => setActiveTab('dispatches')}
+          >
+            Dispatches ({dispatches.length})
+          </button>
+        </div>
+      </div>
+
       {error && <div className="error-banner">{error}</div>}
 
       <div className="kpi-grid">
@@ -96,6 +120,7 @@ export default function OutboundDashboard() {
         <KpiCard title="Active Carrier Dispatches" value={summary.activeDispatches} subtitle={`${summary.shipped} orders shipped`} icon={Truck} iconBg="#ecfdf5" iconColor="#059669" />
       </div>
 
+      {activeTab === 'orders' && (
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="card-header">
           <div>
@@ -184,7 +209,9 @@ export default function OutboundDashboard() {
           </table>
         </div>
       </div>
+      )}
 
+      {activeTab === 'dispatches' && (
       <div className="grid-2">
         <div className="card">
           <div className="card-header">
@@ -242,6 +269,7 @@ export default function OutboundDashboard() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
