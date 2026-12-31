@@ -289,24 +289,30 @@ export default function OutboundDashboard() {
                 <tr><th>Dispatch</th><th>Order</th><th>Carrier</th><th>Tracking</th><th>Door</th><th>Status</th><th>Action</th></tr>
               </thead>
               <tbody>
-                {dispatches.map((d) => (
-                  <tr key={d.id}>
-                    <td><strong>{d.id}</strong></td>
-                    <td>{d.orderId}</td>
-                    <td>{d.carrier}</td>
-                    <td><code>{d.trackingNo}</code></td>
-                    <td>{d.dockDoor}</td>
-                    <td><StatusBadge status={d.status} /></td>
-                    <td>
-                      {d.status === 'staged' && (
-                        <button className="btn btn-sm" onClick={() => handleDispatchStatus(d.id, 'in_transit')}>Dispatch</button>
-                      )}
-                      {d.status === 'in_transit' && (
-                        <button className="btn btn-primary btn-sm" onClick={() => handleDispatchStatus(d.id, 'delivered')}>Delivered</button>
-                      )}
-                    </td>
+                {dispatches.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="empty-state">No dispatches found.</td>
                   </tr>
-                ))}
+                ) : (
+                  dispatches.map((d) => (
+                    <tr key={d.id}>
+                      <td><strong>{d.id}</strong></td>
+                      <td>{d.orderId}</td>
+                      <td>{d.carrier}</td>
+                      <td><code>{d.trackingNo}</code></td>
+                      <td>{d.dockDoor}</td>
+                      <td><StatusBadge status={d.status} /></td>
+                      <td>
+                        {d.status === 'staged' && (
+                          <button className="btn btn-sm" onClick={() => handleDispatchStatus(d.id, 'in_transit')}>Dispatch</button>
+                        )}
+                        {d.status === 'in_transit' && (
+                          <button className="btn btn-primary btn-sm" onClick={() => handleDispatchStatus(d.id, 'delivered')}>Delivered</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
