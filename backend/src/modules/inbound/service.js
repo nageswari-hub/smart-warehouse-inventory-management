@@ -142,6 +142,12 @@ export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' 
     err.code = 'PO_NOT_FOUND';
     throw err;
   }
+  if (!['arrived', 'receiving'].includes(po.status)) {
+    const err = new Error(`Purchase order ${poId} cannot be received while in status '${po.status}'`);
+    err.status = 400;
+    err.code = 'INVALID_RECEIVING_STATUS';
+    throw err;
+  }
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty <= 0) {
     const err = new Error('Receive quantity must be a positive number');
