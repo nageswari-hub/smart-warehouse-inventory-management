@@ -1,21 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, RefreshCw } from 'lucide-react';
 import { executiveApi } from './api.js';
+import { useExecutiveData } from './hooks/useExecutiveData.js';
 import KpiRibbon from './components/KpiRibbon.jsx';
 import ThroughputChart from './components/ThroughputChart.jsx';
 import SlaTrendChart from './components/SlaTrendChart.jsx';
 import ZoneTable from './components/ZoneTable.jsx';
 import ActivityFeed from './components/ActivityFeed.jsx';
+import './styles.css';
 
 export default function ExecutiveDashboard() {
-  const [summary, setSummary] = useState(null);
-  const [trends, setTrends] = useState([]);
-  const [zones, setZones] = useState([]);
-  const [activity, setActivity] = useState([]);
   const [days, setDays] = useState(14);
-  const [loading, setLoading] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [error, setError] = useState('');
+  const { summary, trends, zones, activity, loading, error, setError, lastUpdated, reload } =
+    useExecutiveData(days, autoRefresh, 30000);
 
   const handleExportCsv = async () => {
     try {
@@ -36,45 +35,32 @@ export default function ExecutiveDashboard() {
     }
   };
 
-  const loadData = async (rangeDays = days) => {
-    try {
-      setLoading(true);
-      setError('');
-      const [s, t, z, a] = await Promise.all([
-        executiveApi.getSummary(),
-        executiveApi.getTrends(rangeDays),
-        executiveApi.getZones(),
-        executiveApi.getActivity(10)
-      ]);
-      setSummary(s.kpis);
-      setTrends(t);
-      setZones(z);
-      setActivity(a);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData(days);
-  }, [days]);
-
   if (error) {
     return (
       <div className="error-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>Failed to load executive metrics: {error}</span>
-        <button className="btn btn-sm" onClick={() => loadData(days)}>Retry</button>
+        <button className="btn btn-sm" onClick={() => reload(days)}>Retry</button>
       </div>
     );
   }
-  if (loading || !summary) return <div className="empty-state">Loading executive overview...</div>;
+
+  if (loading && !summary) {
+    return <div className="empty-state">Loading executive overview...</div>;
+  }
+
+  if (!summary) {
+    return (
+      <div className="card empty-state">
+        <p>No executive KPI data is available yet.</p>
+        <button className="btn btn-primary btn-sm" onClick={() => reload(days)}>Reload Data</button>
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <div className="toolbar" style={{ justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', gap: 8 }}>
+    <div className="exec-dashboard">
+      <div className="exec-toolbar">
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {[7, 14].map((d) => (
             <button
               key={d}
@@ -84,6 +70,17 @@ export default function ExecutiveDashboard() {
               Last {d} Days
             </button>
           ))}
+          <button
+            className={`btn btn-sm ${autoRefresh ? 'btn-primary' : ''}`}
+            onClick={() => setAutoRefresh((v) => !v)}
+          >
+            <RefreshCw size={13} /> Auto-Refresh: {autoRefresh ? 'ON' : 'OFF'}
+          </button>
+          {lastUpdated && (
+            <span className="exec-meta-pill">
+              Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            </span>
+          )}
         </div>
         <button className="btn btn-primary btn-sm" onClick={handleExportCsv} disabled={exporting}>
           <Download size={14} /> {exporting ? 'Exporting...' : 'Export CSV Summary'}
