@@ -1,11 +1,8 @@
 import { Router } from 'express';
 import { getDb } from '../../db/store.js';
 import { adjustStock, createSku, listSkus } from './service.js';
-import {
-  handleGetAlerts,
-  handleListBatches,
-  handleGetAbcSummary
-} from './controller.js';
+import { generateInventoryAlerts } from './alerts.js';
+import { handleListBatches, handleGetAbcSummary } from './controller.js';
 
 const router = Router();
 
@@ -59,7 +56,51 @@ router.patch('/skus/:id/adjust', (req, res, next) => {
   }
 });
 
-router.get('/alerts', handleGetAlerts);
+const severityOrder = ['critical', 'warning', 'info'];
+const alertTypes = ['low_stock', 'critical_stock', 'out_of_stock', 'dead_stock', 'expired', 'expiring_soon', 'quarantined'];
+
+function matchesAlertType(alert, type) {
+  // PR08 represents critical and unavailable stock as subsets of low_stock.
+  if (type === 'critical_stock') return alert.type === 'low_stock' && alert.severity === 'critical';
+  if (type === 'out_of_stock') return alert.type === 'low_stock' && alert.available === 0;
+  return !type || alert.type === type;
+}
+
+router.get('/alerts', (req, res, next) => {
+  try {
+    const query = req.query;
+    for (const [key, value] of Object.entries(query)) {
+      if (!['severity', 'type', 'skuId'].includes(key) || typeof value !== 'string' || !value.trim()) {
+        return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Expected a single non-empty severity, type or skuId' });
+      }
+    }
+    const severity = query.severity?.trim().toLowerCase();
+    const type = query.type?.trim().toLowerCase();
+    const skuId = query.skuId?.trim().toUpperCase();
+    if (severity && !severityOrder.includes(severity)) {
+      return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Invalid alert severity' });
+    }
+    if (type && !alertTypes.includes(type)) {
+      return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Invalid alert type' });
+    }
+
+    const { skus, batches } = getDb();
+    const alerts = generateInventoryAlerts(skus, batches).filter((alert) =>
+      (!severity || alert.severity === severity) &&
+      (!skuId || alert.skuId?.toUpperCase() === skuId) &&
+      matchesAlertType(alert, type)
+    );
+    alerts.sort((a, b) =>
+      severityOrder.indexOf(a.severity) - severityOrder.indexOf(b.severity) ||
+      a.id.localeCompare(b.id)
+    );
+    res.set('X-Total-Count', String(alerts.length));
+    res.status(200).json(alerts);
+  } catch {
+    next(new Error('Unable to list inventory alerts'));
+  }
+});
+
 router.get('/batches', handleListBatches);
 router.get('/abc-summary', handleGetAbcSummary);
 
