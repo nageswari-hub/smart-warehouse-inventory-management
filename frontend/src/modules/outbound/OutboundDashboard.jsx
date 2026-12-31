@@ -23,6 +23,7 @@ export default function OutboundDashboard() {
   const [showCreate, setShowCreate] = useState(false);
   const [activeTab, setActiveTab] = useState('orders');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedDispatch, setSelectedDispatch] = useState(null);
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
 
@@ -347,12 +348,17 @@ export default function OutboundDashboard() {
                       <td>{d.dockDoor}</td>
                       <td><StatusBadge status={d.status} /></td>
                       <td>
-                        {d.status === 'staged' && (
-                          <button className="btn btn-sm" onClick={() => handleDispatchStatus(d.id, 'in_transit')}>Dispatch</button>
-                        )}
-                        {d.status === 'in_transit' && (
-                          <button className="btn btn-primary btn-sm" onClick={() => handleDispatchStatus(d.id, 'delivered')}>Delivered</button>
-                        )}
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button type="button" className="btn btn-sm" onClick={() => setSelectedDispatch(d)}>
+                            View Details
+                          </button>
+                          {d.status === 'staged' && (
+                            <button className="btn btn-sm" onClick={() => handleDispatchStatus(d.id, 'in_transit')}>Dispatch</button>
+                          )}
+                          {d.status === 'in_transit' && (
+                            <button className="btn btn-primary btn-sm" onClick={() => handleDispatchStatus(d.id, 'delivered')}>Delivered</button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -431,6 +437,55 @@ export default function OutboundDashboard() {
               {selectedOrder.note && (
                 <div style={{ color: '#dc2626' }}><strong>Note:</strong> {selectedOrder.note}</div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedDispatch && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedDispatch(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 50,
+            padding: 16
+          }}
+        >
+          <div
+            className="card"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 480 }}
+          >
+            <div className="card-header">
+              <div>
+                <h3 className="card-title">Dispatch Details: {selectedDispatch.id}</h3>
+                <p className="card-sub">Order {selectedDispatch.orderId}</p>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => setSelectedDispatch(null)}>
+                Close
+              </button>
+            </div>
+            <div style={{ display: 'grid', gap: 10, fontSize: 14 }}>
+              <div><strong>Dispatch ID:</strong> {selectedDispatch.id}</div>
+              <div><strong>Order ID:</strong> {selectedDispatch.orderId}</div>
+              <div><strong>Customer:</strong> {selectedDispatch.customer || 'Unknown'}</div>
+              <div><strong>Carrier:</strong> {selectedDispatch.carrier}</div>
+              <div><strong>Tracking No:</strong> <code>{selectedDispatch.trackingNo}</code></div>
+              <div><strong>Dock Door / Destination:</strong> {selectedDispatch.dockDoor}</div>
+              <div><strong>Status:</strong> <StatusBadge status={selectedDispatch.status} /></div>
+              <div>
+                <strong>Scheduled / Created Date:</strong>{' '}
+                {selectedDispatch.scheduledAt
+                  ? new Date(selectedDispatch.scheduledAt).toLocaleString()
+                  : 'N/A'}
+              </div>
             </div>
           </div>
         </div>
