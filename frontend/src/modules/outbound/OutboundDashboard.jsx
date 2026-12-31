@@ -30,6 +30,8 @@ export default function OutboundDashboard() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingDispatchId, setUpdatingDispatchId] = useState(null);
   const [ordersPage, setOrdersPage] = useState(1);
   const [dispatchesPage, setDispatchesPage] = useState(1);
 
@@ -76,12 +78,15 @@ export default function OutboundDashboard() {
 
   const handleAdvance = async (order) => {
     const next = NEXT_ORDER_STATUS[order.status];
-    if (!next) return;
+    if (!next || updatingOrderId) return;
+    setUpdatingOrderId(order.id);
     try {
       await outboundApi.updateOrderStatus(order.id, next, order.picker || 'M. Crew');
       loadData();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setUpdatingOrderId(null);
     }
   };
 
@@ -136,9 +141,10 @@ export default function OutboundDashboard() {
   };
 
   const handleDispatchStatus = async (id, status) => {
-    if (!status) return;
+    if (!status || updatingDispatchId) return;
     const confirmed = window.confirm(`Update dispatch ${id} status to "${status.replace(/_/g, ' ')}"?`);
     if (!confirmed) return;
+    setUpdatingDispatchId(id);
     try {
       setError('');
       setSuccessMessage('');
@@ -147,10 +153,23 @@ export default function OutboundDashboard() {
       loadData();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setUpdatingDispatchId(null);
     }
   };
 
-  if (!summary) return <div className="empty-state">Loading outbound fulfillment...</div>;
+  if (!summary) {
+    return (
+      <div aria-busy="true" aria-label="Loading outbound fulfillment">
+        <div className="kpi-grid">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="card" style={{ height: 96, background: '#f1f5f9', borderColor: '#e2e8f0' }} />
+          ))}
+        </div>
+        <div className="card" style={{ height: 280, background: '#f1f5f9', borderColor: '#e2e8f0' }} />
+      </div>
+    );
+  }
 
   const pipelineData = [
     { stage: 'Pending', count: summary.pending },
@@ -420,8 +439,12 @@ export default function OutboundDashboard() {
                           View Details
                         </button>
                         {NEXT_ORDER_STATUS[o.status] && (
-                          <button className="btn btn-primary btn-sm" onClick={() => handleAdvance(o)}>
-                            {NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
+                          <button
+                            className="btn btn-primary btn-sm"
+                            disabled={updatingOrderId === o.id}
+                            onClick={() => handleAdvance(o)}
+                          >
+                            {updatingOrderId === o.id ? 'Updating...' : NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
                           </button>
                         )}
                       </div>
@@ -540,6 +563,7 @@ export default function OutboundDashboard() {
                           <select
                             className="select"
                             aria-label={`Update status for ${d.id}`}
+                            disabled={updatingDispatchId === d.id}
                             value={d.status}
                             onChange={(e) => handleDispatchStatus(d.id, e.target.value)}
                             style={{ padding: '4px 8px', fontSize: 12.5 }}
