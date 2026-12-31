@@ -1,5 +1,6 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { enrichSku } from './enrichment.js';
+import { validateSkuPayload } from './validators.js';
 
 function inventoryError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
@@ -53,30 +54,63 @@ export function listSkus(query = {}) {
   return items;
 }
 
-export function createSku(payload) {
-  const db = getDb();
-  if (!payload?.name || !payload?.category) {
-    throw inventoryError(400, 'VALIDATION_ERROR', 'SKU name and category are required');
+function skuCode(skus, requestedId) {
+  const used = new Set(skus.map((sku) => String(sku.id).trim().toUpperCase()));
+  if (requestedId) {
+    if (used.has(requestedId.toUpperCase())) {
+      throw inventoryError(409, 'DUPLICATE_SKU', 'SKU code already exists');
+    }
+    return requestedId;
   }
-  const newSku = {
-    id: payload.id || nextId('SKU'),
-    name: String(payload.name).trim(),
-    category: String(payload.category).trim(),
-    zoneId: payload.zoneId || 'Z-C',
-    bin: payload.bin || 'C-01-01',
-    onHand: Math.max(0, Number(payload.onHand) || 0),
-    reserved: Math.max(0, Number(payload.reserved) || 0),
-    reorderPoint: Math.max(1, Number(payload.reorderPoint) || 25),
-    maxCapacity: Math.max(10, Number(payload.maxCapacity) || 250),
-    unitCost: Math.max(0, Number(payload.unitCost) || 10),
-    abcClass: ['A', 'B', 'C'].includes(payload.abcClass) ? payload.abcClass : 'B',
+
+  // Probe the four-digit range from a random starting point, wrapping on collision.
+  const start = Number(nextId('SKU').slice(4));
+  for (let offset = 0; offset < 9000; offset++) {
+    const id = `SKU-${1000 + ((start - 1000 + offset) % 9000)}`;
+    if (!used.has(id)) return id;
+  }
+  throw new Error('No available SKU codes');
+}
+
+export function createSku(payload, actor) {
+  const input = validateSkuPayload(payload);
+  const db = getDb();
+  const zoneId = input.zoneId ?? 'Z-C';
+  if (!db.zones.some((zone) => zone.id === zoneId)) {
+    throw inventoryError(400, 'VALIDATION_ERROR', 'Unknown zoneId');
+  }
+
+  const sku = {
+    id: skuCode(db.skus, input.id),
+    name: input.name,
+    category: input.category,
+    zoneId,
+    bin: input.bin ?? `${zoneId.replace(/^Z-/, '')}-01-01`,
+    onHand: input.onHand ?? 0,
+    reserved: input.reserved ?? 0,
+    reorderPoint: input.reorderPoint ?? 25,
+    maxCapacity: input.maxCapacity ?? 250,
+    unitCost: input.unitCost ?? 10,
+    abcClass: input.abcClass ?? 'B',
     daysSinceLastMove: 0,
-    velocity30d: Math.max(0, Number(payload.velocity30d) || 10)
+    velocity30d: input.velocity30d ?? 10,
+    createdAt: new Date().toISOString()
   };
-  db.skus.unshift(newSku);
-  saveDb(db);
-  appendAudit('inventory', 'SKU_CREATED', `Added ${newSku.id} (${newSku.name}) in ${newSku.zoneId}`);
-  return enrichSku(newSku);
+  const result = enrichSku(sku);
+  const detail = `Added ${sku.id} (${sku.name}) in ${zoneId}, on hand: ${sku.onHand}`;
+  const previousSkus = db.skus;
+  const previousLogs = db.auditLogs;
+  // appendAudit saves the entire store. Stage both arrays for one write and rollback.
+  db.auditLogs = previousLogs.slice();
+  try {
+    db.skus = [sku, ...previousSkus];
+    appendAudit('inventory', 'SKU_CREATED', actor == null ? detail : `${detail} by ${actor}`);
+  } catch (err) {
+    db.skus = previousSkus;
+    db.auditLogs = previousLogs;
+    throw err;
+  }
+  return result;
 }
 
 export function adjustStock(skuId, { delta, reason = 'Manual adjustment' } = {}) {
