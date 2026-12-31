@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import { getDb } from '../../db/store.js';
-import { listSkus } from './service.js';
+import { createSku, listSkus } from './service.js';
 import {
-  handleCreateSku,
   handleAdjustStock,
   handleGetAlerts,
   handleListBatches,
@@ -35,7 +34,18 @@ router.get('/skus', (req, res, next) => {
   }
 });
 
-router.post('/skus', handleCreateSku);
+router.post('/skus', (req, res, next) => {
+  try {
+    const actor = req.user?.id ?? req.user?.username ?? req.user?.name ?? req.user?.email;
+    const sku = createSku(req.body, actor);
+    res.status(201).json(sku);
+  } catch (err) {
+    if (err?.status === 400 && err.code === 'VALIDATION_ERROR') return next(err);
+    if (err?.status === 409 && err.code === 'DUPLICATE_SKU') return next(err);
+    next(new Error('Unable to create inventory SKU'));
+  }
+});
+
 router.patch('/skus/:id/adjust', handleAdjustStock);
 router.get('/alerts', handleGetAlerts);
 router.get('/batches', handleListBatches);
