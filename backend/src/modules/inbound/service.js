@@ -163,14 +163,18 @@ export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' 
     err.code = 'EXCEEDS_REMAINING_QTY';
     throw err;
   }
+  const sku = db.skus.find((s) => s.id === po.skuId);
+  if (!sku) {
+    const err = new Error(`SKU ${po.skuId} not found`);
+    err.status = 400;
+    err.code = 'SKU_NOT_FOUND';
+    throw err;
+  }
   po.receivedQty = po.receivedQty + qty;
   po.status = po.receivedQty >= po.expectedQty ? 'qc_pending' : 'receiving';
 
-  const sku = db.skus.find((s) => s.id === po.skuId);
-  if (sku) {
-    sku.onHand += qty;
-    sku.daysSinceLastMove = 0;
-  }
+  sku.onHand += qty;
+  sku.daysSinceLastMove = 0;
 
   const task = {
     id: nextId('PA'),
