@@ -190,7 +190,7 @@ export function listPutAwayTasks() {
   });
 }
 
-export function updatePutAwayTask(taskId, { status } = {}) {
+export function updatePutAwayTask(taskId, { status, processedQty, quantity } = {}) {
   const db = getDb();
   const task = db.putAwayTasks.find((t) => t.id === taskId);
   if (!task) {
@@ -198,6 +198,22 @@ export function updatePutAwayTask(taskId, { status } = {}) {
     err.status = 404;
     err.code = 'TASK_NOT_FOUND';
     throw err;
+  }
+  const rawQty = processedQty !== undefined ? processedQty : quantity;
+  if (rawQty !== undefined) {
+    const qty = Number(rawQty);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      const err = new Error('Processed quantity must be a positive number');
+      err.status = 400;
+      err.code = 'INVALID_QTY';
+      throw err;
+    }
+    if (qty > task.qty) {
+      const err = new Error(`Processed quantity (${qty}) exceeds assigned put-away quantity (${task.qty})`);
+      err.status = 400;
+      err.code = 'EXCEEDS_ASSIGNED_QTY';
+      throw err;
+    }
   }
   if (!['pending', 'in_progress', 'completed'].includes(status)) {
     const err = new Error(`Invalid task status: ${status}`);
