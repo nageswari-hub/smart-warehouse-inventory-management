@@ -7,7 +7,8 @@ import {
 } from './service.js';
 
 export function handleGetSummary(_req, res) {
-  res.json(getExecutiveSummary());
+  const payload = getExecutiveSummary();
+  res.status(200).json(payload);
 }
 
 export function handleGetTrends(req, res) {
