@@ -1,11 +1,10 @@
-import {
+﻿import {
   getExecutiveSummary,
   getKpiTrends,
   getZoneMetrics,
   getRecentActivity,
   generateExecutiveCsv
 } from './service.js';
-
 export function handleGetSummary(_req, res, next) {
   try {
     res.status(200).json(getExecutiveSummary());
@@ -13,7 +12,6 @@ export function handleGetSummary(_req, res, next) {
     next(err);
   }
 }
-
 export function handleGetTrends(req, res, next) {
   try {
     res.status(200).json(getKpiTrends(req.query.days));
@@ -21,7 +19,6 @@ export function handleGetTrends(req, res, next) {
     next(err);
   }
 }
-
 export function handleGetZones(req, res, next) {
   try {
     let zones = getZoneMetrics();
@@ -33,7 +30,6 @@ export function handleGetZones(req, res, next) {
     next(err);
   }
 }
-
 export function handleGetActivity(req, res, next) {
   try {
     const { limit, module } = req.query;
@@ -42,7 +38,6 @@ export function handleGetActivity(req, res, next) {
     next(err);
   }
 }
-
 export function handleExportCsv(_req, res, next) {
   try {
     const csv = generateExecutiveCsv();

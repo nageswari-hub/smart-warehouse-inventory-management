@@ -1,4 +1,4 @@
-import { getDb, appendAudit } from '../../db/store.js';
+﻿import { getDb, appendAudit } from '../../db/store.js';
 import { buildExecutiveCsv } from './export.js';
 import {
   calcUtilizationPct,
@@ -6,27 +6,22 @@ import {
   calcDelta,
   sumField
 } from './analytics.js';
-
 export function getExecutiveSummary() {
   const db = getDb();
   const totalCapacity = sumField(db.zones, 'capacity');
   const totalUsed = sumField(db.zones, 'used');
   const utilizationPct = calcUtilizationPct(totalUsed, totalCapacity);
-
   const totalInventoryValue = calcInventoryValue(db.skus);
   const totalOnHandUnits = sumField(db.skus, 'onHand');
   const totalReservedUnits = sumField(db.skus, 'reserved');
   const lowStockCount = db.skus.filter((s) => s.onHand <= s.reorderPoint).length;
   const deadStockCount = db.skus.filter((s) => s.daysSinceLastMove >= 60).length;
-
   const openPOs = db.purchaseOrders.filter((p) => p.status !== 'completed').length;
   const activeOrders = db.salesOrders.filter((o) => o.status !== 'shipped').length;
   const shippedOrders = db.salesOrders.filter((o) => o.status === 'shipped').length;
   const exceptionOrders = db.salesOrders.filter((o) => o.status === 'exception').length;
-
   const latest = db.kpiHistory[db.kpiHistory.length - 1] || {};
   const previous = db.kpiHistory[db.kpiHistory.length - 2] || latest;
-
   return {
     kpis: {
       totalInventoryValue,
@@ -48,7 +43,6 @@ export function getExecutiveSummary() {
     generatedAt: new Date().toISOString()
   };
 }
-
 export function getKpiTrends(days = 14) {
   const db = getDb();
   const parsed = Number(days);
@@ -56,7 +50,6 @@ export function getKpiTrends(days = 14) {
   const safeDays = Math.min(requested, 30, db.kpiHistory.length);
   return db.kpiHistory.slice(-safeDays);
 }
-
 export function getZoneMetrics() {
   const db = getDb();
   return db.zones.map((zone) => {
@@ -74,7 +67,6 @@ export function getZoneMetrics() {
     };
   });
 }
-
 export function getRecentActivity(limit = 15, moduleName = '') {
   const db = getDb();
   const safeLimit = Math.max(1, Math.min(Number(limit) || 15, 50));
@@ -83,7 +75,6 @@ export function getRecentActivity(limit = 15, moduleName = '') {
     : db.auditLogs;
   return filtered.slice(0, safeLimit);
 }
-
 export function generateExecutiveCsv() {
   const { kpis } = getExecutiveSummary();
   appendAudit('executive', 'REPORT_EXPORT', 'Executive KPI summary exported as CSV');

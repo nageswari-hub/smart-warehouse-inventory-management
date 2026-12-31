@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -10,7 +10,6 @@ import {
 } from 'recharts';
 import { Award, CalendarClock, AlertTriangle } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function SupplierScorecardPanel({ scorecards = [], dockSchedule = [], conflicts = [], throughput = null }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
@@ -55,12 +54,11 @@ export default function SupplierScorecardPanel({ scorecards = [], dockSchedule =
             </table>
           </div>
         </div>
-
         <div className="card">
           <div className="card-header">
             <div>
               <h3 className="card-title">Vendor OTIF Comparison</h3>
-              <p className="card-sub">Composite supplier reliability score (0–100)</p>
+              <p className="card-sub">Composite supplier reliability score (0â€“100)</p>
             </div>
           </div>
           <div style={{ width: '100%', height: 220 }}>
@@ -76,7 +74,6 @@ export default function SupplierScorecardPanel({ scorecards = [], dockSchedule =
           </div>
         </div>
       </div>
-
       <div className="grid-2">
         <div className="card">
           <div className="card-header">
@@ -84,7 +81,7 @@ export default function SupplierScorecardPanel({ scorecards = [], dockSchedule =
               <h3 className="card-title">Dock Door Slot Matrix</h3>
               <p className="card-sub">
                 {throughput
-                  ? `${throughput.remainingUnits.toLocaleString()} units remaining • Est. ${throughput.estimatedHours}h (${throughput.shiftsRequired} shifts)`
+                  ? `${throughput.remainingUnits.toLocaleString()} units remaining â€¢ Est. ${throughput.estimatedHours}h (${throughput.shiftsRequired} shifts)`
                   : 'Current dock allocations'}
               </p>
             </div>
@@ -101,7 +98,7 @@ export default function SupplierScorecardPanel({ scorecards = [], dockSchedule =
                     <td><strong>{d.dockDoor}</strong></td>
                     <td>{d.activePOs}</td>
                     <td>{d.pendingUnits}</td>
-                    <td>{d.nextEta ? new Date(d.nextEta).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+                    <td>{d.nextEta ? new Date(d.nextEta).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'â€”'}</td>
                     <td>
                       <StatusBadge
                         status={d.status}
@@ -114,7 +111,6 @@ export default function SupplierScorecardPanel({ scorecards = [], dockSchedule =
             </table>
           </div>
         </div>
-
         <div className="card">
           <div className="card-header">
             <div>
@@ -128,7 +124,7 @@ export default function SupplierScorecardPanel({ scorecards = [], dockSchedule =
               <div key={`${c.dockDoor}-${c.firstPo}-${idx}`} className="alert-item warning">
                 <div className="alert-title">{c.dockDoor}: {c.firstPo} &amp; {c.secondPo}</div>
                 <div className="alert-msg">
-                  Only {c.gapMinutes} min gap — shift {c.secondPo} by +{c.recommendedShiftMinutes} min.
+                  Only {c.gapMinutes} min gap â€” shift {c.secondPo} by +{c.recommendedShiftMinutes} min.
                 </div>
               </div>
             ))}

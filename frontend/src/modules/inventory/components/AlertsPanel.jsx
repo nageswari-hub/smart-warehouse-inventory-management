@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Bell, ChevronDown, CircleAlert, Info, Search, TriangleAlert } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 const levels = {
   critical: { rank: 0, icon: CircleAlert, tone: 'danger' },
   warning: { rank: 1, icon: TriangleAlert, tone: 'warning' },
@@ -61,11 +60,9 @@ const styles = `
     .inventory-alerts .toolbar { grid-template-columns: minmax(0, 1fr); }
   }
 `;
-
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const firstPage = 5;
 const records = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
-
 function dateLabel(value, timestamp = false) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T|$)/.test(value)) return null;
   const day = value.slice(0, 10);
@@ -73,14 +70,12 @@ function dateLabel(value, timestamp = false) {
   if (!Number.isFinite(date.getTime()) || new Date(day).toISOString().slice(0, 10) !== day) return null;
   return timestamp ? date.toLocaleString() : day;
 }
-
 function expiryLabel(days) {
   if (!Number.isFinite(days)) return null;
   if (days === 0) return 'Expires today';
   const duration = Math.abs(days) + (Math.abs(days) === 1 ? ' day' : ' days');
   return days < 0 ? duration + ' overdue' : duration + ' to expiry';
 }
-
 function prepareAlerts(alerts, skus, batches) {
   const products = new Map(records(skus).map(s => [s.id, s]));
   const lots = new Map(records(batches).map(b => [b.id, b]));
@@ -105,7 +100,6 @@ function prepareAlerts(alerts, skus, batches) {
     return { alert, batchId, batch, sku, name, severity, category, search };
   }).sort((a, b) => (levels[a.severity]?.rank ?? 3) - (levels[b.severity]?.rank ?? 3));
 }
-
 function AlertItem({ item }) {
   const { alert, batchId, batch, sku, name, severity, category } = item;
   const { icon: Icon, tone } = levels[severity] ?? { icon: Info, tone: 'neutral' };
@@ -155,7 +149,6 @@ function AlertItem({ item }) {
     </article>
   );
 }
-
 export default function AlertsPanel({ alerts, loading = false, error, skus, batches }) {
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('');
@@ -175,14 +168,12 @@ export default function AlertsPanel({ alerts, loading = false, error, skus, batc
   const visible = expanded ? matches : matches.slice(0, firstPage);
   const hasData = Array.isArray(alerts);
   const message = typeof error === 'string' ? error : error?.message;
-
   function clear() {
     setSearch('');
     setSeverity('');
     setCategory('');
     setExpanded(false);
   }
-
   return (
     <section className="card inventory-alerts" aria-label="Inventory alerts" aria-busy={loading}>
       <style>{styles}</style>
@@ -199,7 +190,7 @@ export default function AlertsPanel({ alerts, loading = false, error, skus, batc
       {error && <div className="error-banner" role="alert">
         {message || 'Unable to load alerts.'}{hasData && ' Showing previously loaded alerts.'}
       </div>}
-      {loading && <p role="status" className="card-sub">{hasData ? 'Refreshing alerts…' : 'Loading alerts…'}</p>}
+      {loading && <p role="status" className="card-sub">{hasData ? 'Refreshing alertsâ€¦' : 'Loading alertsâ€¦'}</p>}
       {!items.length && loading && [1, 2, 3].map(i => (
         <div className="progress-bar" aria-hidden="true" key={i} style={{ marginTop: 18 }} />
       ))}

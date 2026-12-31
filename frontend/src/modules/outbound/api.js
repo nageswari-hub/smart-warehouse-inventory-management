@@ -1,5 +1,4 @@
-import { api } from '../../api/client.js';
-
+﻿import { api } from '../../api/client.js';
 export const outboundApi = {
   getSummary: () => api.get('/outbound/summary'),
   getOrders: (params = {}) => {

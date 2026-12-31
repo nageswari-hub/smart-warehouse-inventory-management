@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import { executiveApi } from '../api.js';
-
 export function useExecutiveData(days = 14, autoRefresh = false, intervalMs = 30000) {
   const [summary, setSummary] = useState(null);
   const [trends, setTrends] = useState([]);
@@ -9,7 +8,6 @@ export function useExecutiveData(days = 14, autoRefresh = false, intervalMs = 30
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
-
   const loadData = useCallback(async (rangeDays = days) => {
     try {
       setLoading(true);
@@ -31,16 +29,13 @@ export function useExecutiveData(days = 14, autoRefresh = false, intervalMs = 30
       setLoading(false);
     }
   }, [days]);
-
   useEffect(() => {
     loadData(days);
   }, [days, loadData]);
-
   useEffect(() => {
     if (!autoRefresh) return undefined;
     const id = setInterval(() => loadData(days), intervalMs);
     return () => clearInterval(id);
   }, [autoRefresh, intervalMs, days, loadData]);
-
   return { summary, trends, zones, activity, loading, error, setError, lastUpdated, reload: loadData };
 }

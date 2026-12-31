@@ -1,16 +1,12 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Activity } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 const MODULES = ['all', 'executive', 'inventory', 'inbound', 'outbound'];
-
 export default function ActivityFeed({ activity }) {
   const [selected, setSelected] = useState('all');
-
   const filtered = selected === 'all'
     ? activity
     : activity.filter((item) => item.module === selected);
-
   return (
     <div className="card">
       <div className="card-header">

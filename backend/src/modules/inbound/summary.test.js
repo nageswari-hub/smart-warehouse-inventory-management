@@ -1,9 +1,8 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getInboundSummary } from './service.js';
 import { handleGetSummary } from './controller.js';
 import { getDb, resetDb } from '../../db/store.js';
-
 const EXPECTED_KEYS = [
   'openPOs',
   'arrivingCount',
@@ -12,7 +11,6 @@ const EXPECTED_KEYS = [
   'accuracy',
   'avgDockToStock'
 ];
-
 test('handleGetSummary returns all six KPI fields with 200-compatible JSON payload', () => {
   resetDb();
   let jsonPayload = null;
@@ -22,22 +20,18 @@ test('handleGetSummary returns all six KPI fields with 200-compatible JSON paylo
       return this;
     }
   };
-
   handleGetSummary({}, res);
-
   assert.ok(jsonPayload && typeof jsonPayload === 'object');
   for (const key of EXPECTED_KEYS) {
     assert.ok(key in jsonPayload, `Missing KPI field: ${key}`);
   }
   assert.equal(jsonPayload.avgDockToStock, null);
 });
-
 test('getInboundSummary handles empty purchaseOrders safely with zero values and null avgDockToStock', () => {
   resetDb();
   const db = getDb();
   const originalPOs = db.purchaseOrders;
   db.purchaseOrders = [];
-
   try {
     const summary = getInboundSummary();
     assert.deepEqual(summary, {
@@ -53,7 +47,6 @@ test('getInboundSummary handles empty purchaseOrders safely with zero values and
     resetDb();
   }
 });
-
 test('getInboundSummary computes avgDockToStock when valid arrivedAt and completedAt timestamps exist', () => {
   resetDb();
   const db = getDb();
@@ -68,7 +61,6 @@ test('getInboundSummary computes avgDockToStock when valid arrivedAt and complet
       completedAt: '2026-01-01T02:30:00.000Z'
     }
   ];
-
   try {
     const summary = getInboundSummary();
     assert.equal(summary.openPOs, 0);

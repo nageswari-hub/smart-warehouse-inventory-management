@@ -1,9 +1,8 @@
-.outbound-dashboard {
+﻿.outbound-dashboard {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-
 @media (max-width: 900px) {
   .outbound-dashboard .toolbar {
     flex-direction: column;

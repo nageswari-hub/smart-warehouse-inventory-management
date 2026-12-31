@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+﻿import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calcUtilizationPct,
@@ -7,13 +7,11 @@ import {
   sumField
 } from '../analytics.js';
 import { escapeCsvCell, buildExecutiveCsv } from '../export.js';
-
 describe('executive analytics helpers', () => {
   it('computes utilization percentage safely', () => {
     assert.equal(calcUtilizationPct(75, 100), 75);
     assert.equal(calcUtilizationPct(50, 0), 0);
   });
-
   it('computes inventory value and sums fields', () => {
     const skus = [
       { onHand: 10, unitCost: 25 },
@@ -22,19 +20,16 @@ describe('executive analytics helpers', () => {
     assert.equal(calcInventoryValue(skus), 650);
     assert.equal(sumField(skus, 'onHand'), 14);
   });
-
   it('computes rounded deltas', () => {
     assert.equal(calcDelta(96.45, 96.12), 0.3);
     assert.equal(calcDelta(94.0, 94.5), -0.5);
   });
 });
-
 describe('executive CSV export helpers', () => {
   it('escapes commas and quotes per RFC-4180', () => {
     assert.equal(escapeCsvCell('Zone A, "Main"'), '"Zone A, ""Main"""');
     assert.equal(escapeCsvCell('plain'), 'plain');
   });
-
   it('builds CSV header and KPI rows', () => {
     const csv = buildExecutiveCsv({
       totalInventoryValue: 12000,

@@ -1,7 +1,6 @@
-import React, { useId, useMemo, useState } from 'react';
+﻿import React, { useId, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartColumn, Trophy } from 'lucide-react';
-
 const classes = [
   { key: 'A', label: 'Class A', description: 'High value', color: '#1d4ed8' },
   { key: 'B', label: 'Class B', description: 'Medium value', color: '#7e22ce' },
@@ -16,7 +15,6 @@ const compact = { notation: 'compact', maximumFractionDigits: 1 };
 const axisMoney = new Intl.NumberFormat('en-US', { ...usd, ...compact, minimumFractionDigits: 0 });
 const axisNumber = new Intl.NumberFormat('en-US', compact);
 const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-
 const styles = `
   .abc-chart { min-width: 0; container: abc-chart / inline-size; overflow-wrap: anywhere; }
   .abc-chart .card-header, .abc-chart .card-title, .abc-chart .valuation, .abc-chart .leader {
@@ -44,11 +42,9 @@ const styles = `
     .abc-chart .select { width: 100%; }
   }
 `;
-
 function amount(value) {
   return Number.isFinite(value) && value >= 0 ? value : 0;
 }
-
 function summarize(summary) {
   const records = new Map();
   for (const item of Array.isArray(summary) ? summary : []) {
@@ -80,7 +76,6 @@ function summarize(summary) {
     hasData: data.some(row => row.totalValue || row.skuCount || row.totalUnits)
   };
 }
-
 function ClassTooltip({ active, payload }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
@@ -97,7 +92,6 @@ function ClassTooltip({ active, payload }) {
     </div>
   );
 }
-
 export default function AbcChart({ summary, loading = false }) {
   const heading = useId();
   const [metric, setMetric] = useState('totalValue');
@@ -107,7 +101,6 @@ export default function AbcChart({ summary, loading = false }) {
   const format = valueMode ? money : number;
   const axis = valueMode ? axisMoney : axisNumber;
   const animate = typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
   return (
     <section className="card abc-chart" aria-labelledby={heading} aria-busy={loading}>
       <style>{styles}</style>
@@ -120,7 +113,7 @@ export default function AbcChart({ summary, loading = false }) {
           {Object.entries(metrics).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </header>
-      {loading && <p role="status" className="card-sub">{hasData ? 'Refreshing summary…' : 'Loading summary…'}</p>}
+      {loading && <p role="status" className="card-sub">{hasData ? 'Refreshing summaryâ€¦' : 'Loading summaryâ€¦'}</p>}
       {!hasData ? loading ? (
         <div className="placeholder" aria-hidden="true">
           <div className="progress-bar" /><div className="progress-bar" /><div className="progress-bar" />

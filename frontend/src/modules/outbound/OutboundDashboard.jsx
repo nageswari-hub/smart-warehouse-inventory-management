@@ -1,18 +1,15 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { Truck, Clock, AlertTriangle, Package, Plus, ArrowRight } from 'lucide-react';
 import { KpiCard, StatusBadge } from '../../components/ui/UiPrimitives.jsx';
 import { outboundApi } from './api.js';
-
 const PAGE_SIZE = 10;
-
 const NEXT_ORDER_STATUS = {
   pending: 'picking',
   picking: 'packing',
   packing: 'ready_to_ship',
   ready_to_ship: 'shipped'
 };
-
 export default function OutboundDashboard() {
   const [summary, setSummary] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -35,7 +32,6 @@ export default function OutboundDashboard() {
   const [updatingDispatchId, setUpdatingDispatchId] = useState(null);
   const [ordersPage, setOrdersPage] = useState(1);
   const [dispatchesPage, setDispatchesPage] = useState(1);
-
   const loadData = async () => {
     if (refreshing) return;
     setRefreshing(true);
@@ -58,16 +54,13 @@ export default function OutboundDashboard() {
       setRefreshing(false);
     }
   };
-
   useEffect(() => {
     setOrdersPage(1);
     loadData();
   }, [statusFilter, priorityFilter, search]);
-
   useEffect(() => {
     setDispatchesPage(1);
   }, [dispatchStatusFilter, dispatchSearch]);
-
   const handleCreateOrder = async (e) => {
     e.preventDefault();
     try {
@@ -79,7 +72,6 @@ export default function OutboundDashboard() {
       setError(err.message);
     }
   };
-
   const handleAdvance = async (order) => {
     const next = NEXT_ORDER_STATUS[order.status];
     if (!next || updatingOrderId) return;
@@ -93,7 +85,6 @@ export default function OutboundDashboard() {
       setUpdatingOrderId(null);
     }
   };
-
   const handleExportOrdersCsv = () => {
     if (orders.length === 0) {
       setError('No sales orders to export.');
@@ -118,7 +109,6 @@ export default function OutboundDashboard() {
     link.click();
     URL.revokeObjectURL(url);
   };
-
   const handleExportDispatchesCsv = () => {
     if (filteredDispatches.length === 0) {
       setError('No dispatches to export.');
@@ -143,7 +133,6 @@ export default function OutboundDashboard() {
     link.click();
     URL.revokeObjectURL(url);
   };
-
   const handleDispatchStatus = async (id, status) => {
     if (!status || updatingDispatchId) return;
     const confirmed = window.confirm(`Update dispatch ${id} status to "${status.replace(/_/g, ' ')}"?`);
@@ -161,7 +150,6 @@ export default function OutboundDashboard() {
       setUpdatingDispatchId(null);
     }
   };
-
   if (!summary) {
     return (
       <div aria-busy="true" aria-label="Loading outbound fulfillment">
@@ -174,7 +162,6 @@ export default function OutboundDashboard() {
       </div>
     );
   }
-
   const pipelineData = [
     { stage: 'Pending', count: summary.pending },
     { stage: 'Picking', count: summary.picking },
@@ -183,7 +170,6 @@ export default function OutboundDashboard() {
     { stage: 'Shipped', count: summary.shipped },
     { stage: 'Exception', count: summary.exception }
   ];
-
   const dispatchQuery = dispatchSearch.trim().toLowerCase();
   const filteredDispatches = dispatches.filter((d) => {
     if (dispatchStatusFilter && d.status !== dispatchStatusFilter) return false;
@@ -194,18 +180,14 @@ export default function OutboundDashboard() {
     }
     return true;
   });
-
   const hasOrderFilters = Boolean(statusFilter || priorityFilter || search);
   const hasDispatchFilters = Boolean(dispatchStatusFilter || dispatchSearch);
-
   const ordersTotalPages = Math.max(1, Math.ceil(orders.length / PAGE_SIZE));
   const safeOrdersPage = Math.min(ordersPage, ordersTotalPages);
   const paginatedOrders = orders.slice((safeOrdersPage - 1) * PAGE_SIZE, safeOrdersPage * PAGE_SIZE);
-
   const dispatchesTotalPages = Math.max(1, Math.ceil(filteredDispatches.length / PAGE_SIZE));
   const safeDispatchesPage = Math.min(dispatchesPage, dispatchesTotalPages);
   const paginatedDispatches = filteredDispatches.slice((safeDispatchesPage - 1) * PAGE_SIZE, safeDispatchesPage * PAGE_SIZE);
-
   return (
     <div style={{ minWidth: 0, maxWidth: '100%', overflowX: 'hidden' }}>
       <div className="card-header" style={{ marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
@@ -238,7 +220,6 @@ export default function OutboundDashboard() {
           </button>
         </div>
       </div>
-
       {error && <div className="error-banner">{error}</div>}
       {(sectionErrors.summary || sectionErrors.orders || sectionErrors.dispatches) && (
         <div
@@ -271,7 +252,6 @@ export default function OutboundDashboard() {
           {successMessage}
         </div>
       )}
-
       <div className="kpi-grid">
         <KpiCard
           title="Total Orders"
@@ -306,13 +286,12 @@ export default function OutboundDashboard() {
           iconColor="#dc2626"
         />
       </div>
-
       {activeTab === 'orders' && (
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="card-header">
           <div>
             <h3 className="card-title">Sales Order Fulfillment Pipeline</h3>
-            <p className="card-sub">Advance orders from Pending → Picking → Packing → Ready to Ship → Shipped</p>
+            <p className="card-sub">Advance orders from Pending â†’ Picking â†’ Packing â†’ Ready to Ship â†’ Shipped</p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="btn btn-sm" disabled={orders.length === 0} onClick={handleExportOrdersCsv}>
@@ -323,7 +302,6 @@ export default function OutboundDashboard() {
             </button>
           </div>
         </div>
-
         {showCreate && (
           <form className="form-grid" onSubmit={handleCreateOrder}>
             <input className="input" placeholder="Customer Name *" required value={form.customer} onChange={(e) => setForm({ ...form, customer: e.target.value })} />
@@ -338,7 +316,6 @@ export default function OutboundDashboard() {
             <button type="submit" className="btn btn-primary">Create Order</button>
           </form>
         )}
-
         <div className="toolbar" style={{ flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {[
@@ -380,7 +357,6 @@ export default function OutboundDashboard() {
             <option value="normal">Normal</option>
           </select>
         </div>
-
         <div className="table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <table>
             <thead>
@@ -426,9 +402,9 @@ export default function OutboundDashboard() {
                     <td><strong>{o.id}</strong></td>
                     <td>
                       <div style={{ fontWeight: 500, color: '#0f172a' }}>{o.customer}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{o.channel} • ${o.value.toLocaleString()}</div>
+                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{o.channel} â€¢ ${o.value.toLocaleString()}</div>
                     </td>
-                    <td>{o.skuId} × {o.qty}</td>
+                    <td>{o.skuId} Ã— {o.qty}</td>
                     <td><StatusBadge status={o.priority} /></td>
                     <td>{o.carrier}</td>
                     <td>
@@ -487,7 +463,6 @@ export default function OutboundDashboard() {
         </div>
       </div>
       )}
-
       {activeTab === 'dispatches' && (
       <div className="grid-2">
         <div className="card">
@@ -611,7 +586,6 @@ export default function OutboundDashboard() {
             </div>
           </div>
         </div>
-
         <div className="card">
           <div className="card-header">
             <div>
@@ -633,7 +607,6 @@ export default function OutboundDashboard() {
         </div>
       </div>
       )}
-
       {selectedOrder && (
         <div
           role="dialog"
@@ -685,7 +658,6 @@ export default function OutboundDashboard() {
           </div>
         </div>
       )}
-
       {selectedDispatch && (
         <div
           role="dialog"

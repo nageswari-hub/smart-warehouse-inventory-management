@@ -1,12 +1,10 @@
-import { describe, it, before, after } from 'node:test';
+﻿import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import inventoryRoutes from '../routes.js';
 import { resetDb } from '../../../db/store.js';
-
 let server;
 let baseUrl;
-
 before(() => new Promise((resolve) => {
   resetDb();
   const app = express();
@@ -18,12 +16,10 @@ before(() => new Promise((resolve) => {
     resolve();
   });
 }));
-
 after(() => new Promise((resolve) => {
   resetDb();
   server.close(resolve);
 }));
-
 describe('inventory API integration', () => {
   it('supports POST -> PATCH adjust -> GET lifecycle for SKUs', async () => {
     const createRes = await fetch(`${baseUrl}/skus`, {
@@ -42,7 +38,6 @@ describe('inventory API integration', () => {
     });
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
-
     const adjustRes = await fetch(`${baseUrl}/skus/${created.id}/adjust`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -51,14 +46,12 @@ describe('inventory API integration', () => {
     assert.equal(adjustRes.status, 200);
     const adjusted = await adjustRes.json();
     assert.equal(adjusted.onHand, 35);
-
     const listRes = await fetch(`${baseUrl}/skus?search=${encodeURIComponent(created.id)}`);
     assert.equal(listRes.status, 200);
     const list = await listRes.json();
     assert.equal(list.length, 1);
     assert.equal(list[0].onHand, 35);
   });
-
   it('returns alerts, batches, and ABC summary', async () => {
     const [alertsRes, batchesRes, abcRes] = await Promise.all([
       fetch(`${baseUrl}/alerts`),

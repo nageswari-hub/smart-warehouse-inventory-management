@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Boxes,
@@ -9,13 +9,11 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { api } from './api/client.js';
-
 // Fixed module registry (FROZEN after bootstrap to guarantee zero merge conflicts)
 import ExecutiveDashboard from './modules/executive/ExecutiveDashboard.jsx';
 import InventoryDashboard from './modules/inventory/InventoryDashboard.jsx';
 import InboundDashboard from './modules/inbound/InboundDashboard.jsx';
 import OutboundDashboard from './modules/outbound/OutboundDashboard.jsx';
-
 const DASHBOARDS = [
   {
     id: 'executive',
@@ -50,12 +48,10 @@ const DASHBOARDS = [
     Component: OutboundDashboard
   }
 ];
-
 export default function App() {
   const [activeId, setActiveId] = useState('executive');
   const [apiOnline, setApiOnline] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
-
   const checkHealth = async () => {
     try {
       await api.get('/health');
@@ -64,20 +60,16 @@ export default function App() {
       setApiOnline(false);
     }
   };
-
   useEffect(() => {
     checkHealth();
   }, [refreshKey]);
-
   const handleReset = async () => {
     if (!window.confirm('Reset demo warehouse data back to initial seeded values?')) return;
     await api.post('/admin/reset', {});
     setRefreshKey((k) => k + 1);
   };
-
   const current = DASHBOARDS.find((d) => d.id === activeId) || DASHBOARDS[0];
   const ActiveComponent = current.Component;
-
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -90,7 +82,6 @@ export default function App() {
             <div className="brand-sub">Warehouse &amp; Inventory Hub</div>
           </div>
         </div>
-
         <div className="nav-label">Dashboards (4 Modules)</div>
         <nav className="nav-list">
           {DASHBOARDS.map((item) => {
@@ -108,7 +99,6 @@ export default function App() {
             );
           })}
         </nav>
-
         <div className="sidebar-footer">
           <div className="api-status">
             <span className={`dot ${apiOnline ? '' : 'offline'}`} />
@@ -119,7 +109,6 @@ export default function App() {
           </button>
         </div>
       </aside>
-
       <div className="main-area">
         <header className="topbar">
           <div>
@@ -132,7 +121,6 @@ export default function App() {
             </button>
           </div>
         </header>
-
         <main className="content">
           <ActiveComponent key={`${current.id}-${refreshKey}`} onGlobalRefresh={() => setRefreshKey((k) => k + 1)} />
         </main>

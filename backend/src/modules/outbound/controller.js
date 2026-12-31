@@ -1,4 +1,4 @@
-import {
+﻿import {
   getOutboundSummary,
   listSalesOrders,
   createSalesOrder,
@@ -6,7 +6,6 @@ import {
   listDispatches,
   updateDispatchStatus
 } from './service.js';
-
 function forwardError(err, next) {
   if (!err.status) {
     err.status = 500;
@@ -16,7 +15,6 @@ function forwardError(err, next) {
   }
   next(err);
 }
-
 export function getSummary(_req, res, next) {
   try {
     res.json(getOutboundSummary());
@@ -24,7 +22,6 @@ export function getSummary(_req, res, next) {
     forwardError(err, next);
   }
 }
-
 export function getOrders(req, res, next) {
   try {
     res.json(listSalesOrders(req.query));
@@ -32,7 +29,6 @@ export function getOrders(req, res, next) {
     forwardError(err, next);
   }
 }
-
 export function postOrder(req, res, next) {
   try {
     res.status(201).json(createSalesOrder(req.body));
@@ -40,7 +36,6 @@ export function postOrder(req, res, next) {
     forwardError(err, next);
   }
 }
-
 export function patchOrderStatus(req, res, next) {
   try {
     res.json(updateOrderStatus(req.params.id, req.body));
@@ -48,7 +43,6 @@ export function patchOrderStatus(req, res, next) {
     forwardError(err, next);
   }
 }
-
 export function getDispatches(req, res, next) {
   try {
     res.json(listDispatches(req.query));
@@ -56,7 +50,6 @@ export function getDispatches(req, res, next) {
     forwardError(err, next);
   }
 }
-
 export function patchDispatchStatus(req, res, next) {
   try {
     res.json(updateDispatchStatus(req.params.id, req.body));

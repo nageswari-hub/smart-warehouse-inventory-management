@@ -1,6 +1,5 @@
-import React from 'react';
+﻿import React from 'react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function PutAwayTable({ tasks = [], onUpdateStatus }) {
   return (
     <div className="card">

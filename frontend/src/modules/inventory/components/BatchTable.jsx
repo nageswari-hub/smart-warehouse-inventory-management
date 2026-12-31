@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, RotateCcw, TriangleAlert } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 const styles = `
   .batch-table { min-width: 0; max-width: 100%; margin-bottom: 20px; overflow-wrap: anywhere; }
   .batch-table :is(.card-header, .card-title, .batch-counts, footer, nav, label) {
@@ -33,7 +32,6 @@ const styles = `
   .batch-table button:disabled { opacity: .55; cursor: default; }
   .batch-table :focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
 `;
-
 const statuses = {
   active: ['Active', 'success'],
   expiring_soon: ['Expiring soon', 'warning'],
@@ -49,7 +47,6 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const numbers = new Intl.NumberFormat();
 const noFilters = { search: '', status: '', zoneId: '', expiry: '' };
 const dayMs = 86400000;
-
 // Date-only batch fields represent UTC calendar days, not local midnight.
 function calendarDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T.*(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)) return null;
@@ -58,7 +55,6 @@ function calendarDate(value) {
   if (!Number.isFinite(time) || new Date(day).toISOString().slice(0, 10) !== day) return null;
   return new Date(time).toISOString().slice(0, 10);
 }
-
 function prepare(batches) {
   const today = Math.floor(Date.now() / dayMs);
   const zones = new Set();
@@ -85,41 +81,37 @@ function prepare(batches) {
   }
   return { rows, zones: [...zones].sort(), counts, risk, missingValue };
 }
-
 function shelfLife(days) {
-  if (days === null) return '—';
+  if (days === null) return 'â€”';
   if (days === 0) return <span className="badge today"><TriangleAlert size={13} aria-hidden="true" /> Expires today</span>;
   const duration = numbers.format(Math.abs(days)) + (Math.abs(days) === 1 ? ' day' : ' days');
   if (days < 0) return <span className="urgent">{duration} overdue</span>;
   return <span className={days <= 7 ? 'urgent' : days <= 30 ? 'soon' : undefined}>{duration} left</span>;
 }
-
 function inWindow(days, window) {
   if (!window) return true;
   if (days === null) return false;
   return window === 'expired' ? days < 0 : days >= 0 && days <= Number(window);
 }
-
 function BatchRow({ row }) {
   const [label, tone] = Object.hasOwn(statuses, row.status) ? statuses[row.status] : ['Unknown', 'neutral'];
   const manufactured = calendarDate(row.manufacturingDate ?? row.manufactureDate ?? row.manufacturedAt);
   return (
     <tr data-status={row.status}>
-      <td><strong>{row.id || '—'}</strong></td>
-      <td>{row.lot || '—'}</td>
-      <td>{row.skuId || '—'}</td>
-      <td>{row.skuName || '—'}</td>
-      <td>{row.zoneId || '—'}</td>
-      <td className="numeric">{Number.isFinite(row.quantity) ? numbers.format(row.quantity) : '—'}</td>
-      <td>{manufactured || '—'}</td>
-      <td>{row.expiry || '—'}</td>
+      <td><strong>{row.id || 'â€”'}</strong></td>
+      <td>{row.lot || 'â€”'}</td>
+      <td>{row.skuId || 'â€”'}</td>
+      <td>{row.skuName || 'â€”'}</td>
+      <td>{row.zoneId || 'â€”'}</td>
+      <td className="numeric">{Number.isFinite(row.quantity) ? numbers.format(row.quantity) : 'â€”'}</td>
+      <td>{manufactured || 'â€”'}</td>
+      <td>{row.expiry || 'â€”'}</td>
       <td>{shelfLife(row.days)}</td>
       <td><StatusBadge status={label} tone={tone} /></td>
-      <td className="numeric">{Number.isFinite(row.stockValue) ? money.format(row.stockValue) : '—'}</td>
+      <td className="numeric">{Number.isFinite(row.stockValue) ? money.format(row.stockValue) : 'â€”'}</td>
     </tr>
   );
 }
-
 export default function BatchTable({ batches, loading = false, error }) {
   const [filters, setFilters] = useState(noFilters);
   const [sort, setSort] = useState({ key: 'days', ascending: true });
@@ -142,7 +134,6 @@ export default function BatchTable({ batches, loading = false, error }) {
       return sort.ascending ? left - right : right - left;
     });
   }, [rows, filters, sort]);
-
   const pages = Math.max(1, Math.ceil(filtered.length / size));
   const current = Math.min(page, pages);
   const start = (current - 1) * size;
@@ -150,18 +141,15 @@ export default function BatchTable({ batches, loading = false, error }) {
   const initial = loading && !rows.length;
   const hasFilters = Object.values(filters).some(Boolean);
   useEffect(() => { scroll.current.scrollTop = 0; }, [current, filters, sort, size]);
-
   function changeFilter(event) {
     const { name, value } = event.target;
     setFilters(prev => ({ ...prev, [name]: value }));
     setPage(1);
   }
-
   function changeSort(key) {
     setSort({ key, ascending: sort.key !== key || !sort.ascending });
     setPage(1);
   }
-
   return (
     <section className="card batch-table" aria-label="Batch and lot expiry" aria-busy={loading}>
       <style>{styles}</style>
@@ -177,7 +165,7 @@ export default function BatchTable({ batches, loading = false, error }) {
         {typeof error === 'string' ? error : error.message || 'Unable to load batches.'}
         {!!rows.length && ' Showing previously loaded batches.'}
       </div>}
-      {loading && <p className="card-sub" role="status">{initial ? 'Loading batches…' : 'Refreshing batches…'}</p>}
+      {loading && <p className="card-sub" role="status">{initial ? 'Loading batchesâ€¦' : 'Refreshing batchesâ€¦'}</p>}
       {!initial && Array.isArray(batches) && (
         <div className="batch-counts" aria-label="All batch records">
           <span className="badge badge-neutral">Total {rows.length}</span>
@@ -238,7 +226,7 @@ export default function BatchTable({ batches, loading = false, error }) {
       )}
       {!initial && rows.length > 0 && (
         <footer>
-          <span role="status">{visible.length ? `${start + 1}–${start + visible.length}` : '0'} of {filtered.length} batches</span>
+          <span role="status">{visible.length ? `${start + 1}â€“${start + visible.length}` : '0'} of {filtered.length} batches</span>
           <label>Rows per page
             <select className="select" value={size} onChange={event => { setSize(Number(event.target.value)); setPage(1); }}>
               {[10, 25, 50].map(n => <option key={n}>{n}</option>)}

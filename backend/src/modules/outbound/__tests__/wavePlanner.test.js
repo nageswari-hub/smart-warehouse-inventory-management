@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+﻿import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   recommendCarton,
@@ -7,7 +7,6 @@ import {
   buildCarrierSlaSummary,
   estimateLaborRequirement
 } from '../wavePlanner.js';
-
 describe('outbound wave planner & carrier SLA engine', () => {
   it('recommends appropriate carton sizes', () => {
     assert.equal(recommendCarton(5).code, 'BOX-S');
@@ -15,7 +14,6 @@ describe('outbound wave planner & carrier SLA engine', () => {
     assert.equal(recommendCarton(60).code, 'BOX-L');
     assert.equal(recommendCarton(120).code, 'PALLET');
   });
-
   it('scores SLA risk for urgent vs shipped vs exception orders', () => {
     const now = Date.now();
     assert.equal(computeSlaRiskScore({ status: 'shipped' }, now).score, 0);
@@ -27,7 +25,6 @@ describe('outbound wave planner & carrier SLA engine', () => {
     }, now);
     assert.equal(urgent.band, 'critical');
   });
-
   it('builds prioritized pick waves and carrier SLA summaries', () => {
     const orders = [
       { id: 'SO-1', customer: 'A', carrier: 'FedEx', status: 'pending', priority: 'urgent', qty: 10, value: 500, slaCutoff: new Date(Date.now() + 3600000).toISOString() },

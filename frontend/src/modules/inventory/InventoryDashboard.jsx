@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Boxes, CalendarClock, CircleAlert, Layers, RefreshCw } from 'lucide-react';
 import { getSkus, getAlerts, getBatches, getAbcSummary } from './api.js';
-
 const sections = [
   {
     key: 'skus', title: 'SKU inventory', icon: Boxes, tone: 'info', load: getSkus,
@@ -39,22 +38,18 @@ const sections = [
     ])
   }
 ];
-
 function sum(items, key) {
   return items.reduce((total, item) => total + item[key], 0).toLocaleString();
 }
-
 function count(items, key, value) {
   return items.filter((item) => item[key] === value).length.toLocaleString();
 }
-
 function useInventory() {
   const [results, setResults] = useState(() => Object.fromEntries(
     sections.map(({ key }) => [key, { data: null, loading: true, error: null }])
   ));
   const [lastUpdated, setLastUpdated] = useState(null);
   const pending = useRef(new Map());
-
   const refresh = useCallback((targets = sections) => {
     // Each request settles independently so a slow section never blocks its siblings.
     return Promise.allSettled(targets.map(async ({ key, load }) => {
@@ -80,7 +75,6 @@ function useInventory() {
       }
     }));
   }, []);
-
   useEffect(() => {
     // Skip the discarded effect during React Strict Mode's development remount.
     let active = true;
@@ -93,18 +87,14 @@ function useInventory() {
       pending.current.clear();
     };
   }, [refresh]);
-
   return { results, lastUpdated, refresh };
 }
-
 const row = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 };
-
 function InventorySection({ section, result, retry }) {
   const { key, title, icon: Icon, tone, summary, empty } = section;
   const { data, loading, error } = result;
   const hasRecords = data?.length && (key !== 'abc' || data.some((item) => item.skuCount > 0));
   const heading = 'inventory-' + key;
-
   return (
     <section className="card" aria-labelledby={heading} aria-busy={loading}
       style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -119,7 +109,6 @@ function InventorySection({ section, result, retry }) {
           {data.length.toLocaleString()} {data.length === 1 ? 'record' : 'records'}
         </span>}
       </div>
-
       {error && (
         <div className="error-banner" role="alert" style={{ ...row, justifyContent: 'space-between' }}>
           <span>{error}{data && ' Showing previously loaded data.'}</span>
@@ -147,12 +136,10 @@ function InventorySection({ section, result, retry }) {
     </section>
   );
 }
-
 export default function InventoryDashboard() {
   const { results, lastUpdated, refresh } = useInventory();
   const busy = Object.values(results).some((result) => result.loading);
   const failed = sections.filter(({ key }) => results[key].error);
-
   return (
     <section aria-labelledby="inventory-overview">
       <header className="card-header" style={{ flexWrap: 'wrap', marginBottom: 20 }}>
@@ -164,7 +151,7 @@ export default function InventoryDashboard() {
         </div>
         <div style={row}>
           <span className="card-sub" role="status">
-            {busy ? (lastUpdated ? 'Refreshing inventory…' : 'Loading inventory…') : (
+            {busy ? (lastUpdated ? 'Refreshing inventoryâ€¦' : 'Loading inventoryâ€¦') : (
               <>
                 {failed.length > 0 && `${failed.length} of ${sections.length} sections failed. `}
                 {lastUpdated && <>Last updated <time dateTime={lastUpdated.toISOString()}>
@@ -175,7 +162,7 @@ export default function InventoryDashboard() {
           </span>
           <button type="button" className="btn btn-primary" disabled={busy}
             onClick={() => refresh()} style={busy ? { opacity: 0.75, cursor: 'wait' } : undefined}>
-            <RefreshCw size={15} aria-hidden="true" /> {busy ? 'Refreshing…' : 'Refresh inventory'}
+            <RefreshCw size={15} aria-hidden="true" /> {busy ? 'Refreshingâ€¦' : 'Refresh inventory'}
           </button>
         </div>
       </header>

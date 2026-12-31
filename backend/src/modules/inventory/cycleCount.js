@@ -1,11 +1,10 @@
-const CLASS_FREQUENCY_DAYS = { A: 30, B: 60, C: 90 };
+﻿const CLASS_FREQUENCY_DAYS = { A: 30, B: 60, C: 90 };
 const Z_SCORE_BY_SERVICE_LEVEL = {
   0.9: 1.28,
   0.95: 1.65,
   0.98: 2.05,
   0.99: 2.33
 };
-
 export function calculateSafetyStock(dailyDemand, leadTimeDays = 7, demandStdDev = null, serviceLevel = 0.95) {
   const avg = Math.max(0, Number(dailyDemand) || 0);
   const lead = Math.max(1, Number(leadTimeDays) || 7);
@@ -13,7 +12,6 @@ export function calculateSafetyStock(dailyDemand, leadTimeDays = 7, demandStdDev
   const z = Z_SCORE_BY_SERVICE_LEVEL[serviceLevel] || 1.65;
   return Math.ceil(z * std * Math.sqrt(lead));
 }
-
 export function calculateEOQ(annualDemand, orderCost = 65, holdingCostRate = 0.2, unitCost = 20) {
   const demand = Math.max(0, Number(annualDemand) || 0);
   const cost = Math.max(0.01, Number(unitCost) || 20);
@@ -21,7 +19,6 @@ export function calculateEOQ(annualDemand, orderCost = 65, holdingCostRate = 0.2
   if (demand === 0) return 0;
   return Math.max(1, Math.round(Math.sqrt((2 * demand * orderCost) / holdingCost)));
 }
-
 export function computeCountVariance(sku, physicalCount) {
   const book = Math.max(0, Number(sku?.onHand) || 0);
   const physical = Math.max(0, Number(physicalCount) || 0);
@@ -43,7 +40,6 @@ export function computeCountVariance(sku, physicalCount) {
     status
   };
 }
-
 export function buildCycleCountSchedule(skus = [], referenceDate = new Date()) {
   const ref = new Date(referenceDate);
   return skus
@@ -72,7 +68,6 @@ export function buildCycleCountSchedule(skus = [], referenceDate = new Date()) {
     })
     .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 }
-
 export function buildReorderRecommendations(skus = [], leadTimeDays = 7) {
   return skus
     .map((sku) => {
@@ -99,7 +94,6 @@ export function buildReorderRecommendations(skus = [], leadTimeDays = 7) {
     })
     .sort((a, b) => Number(b.needsOrder) - Number(a.needsOrder) || b.estimatedSpend - a.estimatedSpend);
 }
-
 export function summarizeShrinkage(variances = []) {
   const exact = variances.filter((v) => v.status === 'exact').length;
   const minor = variances.filter((v) => v.status === 'minor_variance').length;

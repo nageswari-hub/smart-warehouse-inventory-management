@@ -1,9 +1,8 @@
-export function classifyVendorTier(score) {
+﻿export function classifyVendorTier(score) {
   if (score >= 90) return 'Strategic';
   if (score >= 75) return 'Approved';
   return 'Watchlist';
 }
-
 export function buildSupplierScorecards(purchaseOrders = []) {
   const grouped = new Map();
   for (const po of purchaseOrders) {
@@ -51,7 +50,6 @@ export function buildSupplierScorecards(purchaseOrders = []) {
     })
     .sort((a, b) => b.otifScore - a.otifScore);
 }
-
 export function detectDockConflicts(purchaseOrders = [], slotMinutes = 90) {
   const byDoor = new Map();
   for (const po of purchaseOrders) {
@@ -79,7 +77,6 @@ export function detectDockConflicts(purchaseOrders = [], slotMinutes = 90) {
   }
   return conflicts;
 }
-
 export function planReceivingThroughput(purchaseOrders = [], unitsPerHourPerCrew = 65, crews = 2) {
   const open = purchaseOrders.filter((p) => p.status !== 'completed');
   const remainingUnits = open.reduce((sum, p) => sum + Math.max(0, (Number(p.expectedQty) || 0) - (Number(p.receivedQty) || 0)), 0);
@@ -95,7 +92,6 @@ export function planReceivingThroughput(purchaseOrders = [], unitsPerHourPerCrew
     shiftsRequired
   };
 }
-
 export function summarizeDockSchedule(purchaseOrders = []) {
   const doors = ['DOCK-1', 'DOCK-2', 'DOCK-3', 'DOCK-4'];
   return doors.map((door) => {

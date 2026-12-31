@@ -1,12 +1,10 @@
-import { describe, it, before, after } from 'node:test';
+﻿import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import outboundRoutes from '../routes.js';
 import { resetDb } from '../../../db/store.js';
-
 let server;
 let baseUrl;
-
 before(() => new Promise((resolve) => {
   resetDb();
   const app = express();
@@ -18,12 +16,10 @@ before(() => new Promise((resolve) => {
     resolve();
   });
 }));
-
 after(() => new Promise((resolve) => {
   resetDb();
   server.close(resolve);
 }));
-
 describe('outbound API integration', () => {
   it('completes order create -> picking -> packing -> ready -> shipped -> dispatch delivered', async () => {
     const createRes = await fetch(`${baseUrl}/orders`, {
@@ -40,7 +36,6 @@ describe('outbound API integration', () => {
     assert.equal(createRes.status, 201);
     const order = await createRes.json();
     assert.equal(order.status, 'pending');
-
     for (const nextStatus of ['picking', 'packing', 'ready_to_ship', 'shipped']) {
       const res = await fetch(`${baseUrl}/orders/${order.id}/status`, {
         method: 'PATCH',
@@ -49,13 +44,11 @@ describe('outbound API integration', () => {
       });
       assert.equal(res.status, 200);
     }
-
     const dispRes = await fetch(`${baseUrl}/dispatches`);
     assert.equal(dispRes.status, 200);
     const dispatches = await dispRes.json();
     const createdDispatch = dispatches.find((d) => d.orderId === order.id);
     assert.ok(createdDispatch);
-
     const deliverRes = await fetch(`${baseUrl}/dispatches/${createdDispatch.id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -65,7 +58,6 @@ describe('outbound API integration', () => {
     const delivered = await deliverRes.json();
     assert.equal(delivered.status, 'delivered');
   });
-
   it('GET /summary returns pipeline metrics', async () => {
     const res = await fetch(`${baseUrl}/summary`);
     assert.equal(res.status, 200);

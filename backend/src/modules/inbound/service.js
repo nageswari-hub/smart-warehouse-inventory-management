@@ -1,23 +1,17 @@
-import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+﻿import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validatePoTransition } from './dock.js';
-
 const ALLOWED_STATUSES = ['scheduled', 'arrived', 'receiving', 'qc_pending', 'completed'];
-
 export function getInboundSummary() {
   const db = getDb();
   const pos = Array.isArray(db?.purchaseOrders) ? db.purchaseOrders : [];
-
   const openPOs = pos.filter((p) => p.status !== 'completed').length;
   const arrivingCount = pos.filter((p) => p.status === 'arrived').length;
   const qcPending = pos.filter((p) => p.status === 'qc_pending').length;
-
   const totalExpected = pos.reduce((sum, p) => sum + (Number(p.expectedQty) || 0), 0);
   const receivedUnits = pos.reduce((sum, p) => sum + (Number(p.receivedQty) || 0), 0);
-
   const accuracy = totalExpected > 0
     ? Number(Math.min(100, (receivedUnits / totalExpected) * 100).toFixed(1))
     : 0;
-
   const dockToStockDurations = pos
     .map((p) => {
       const start = p.arrivedAt ? Date.parse(p.arrivedAt) : NaN;
@@ -28,11 +22,9 @@ export function getInboundSummary() {
       return null;
     })
     .filter((hours) => hours !== null);
-
   const avgDockToStock = dockToStockDurations.length > 0
     ? Number((dockToStockDurations.reduce((sum, h) => sum + h, 0) / dockToStockDurations.length).toFixed(1))
     : null;
-
   return {
     openPOs,
     arrivingCount,
@@ -42,7 +34,6 @@ export function getInboundSummary() {
     avgDockToStock
   };
 }
-
 export function listPurchaseOrders({ status = '', search = '' } = {}) {
   const db = getDb();
   let items = db.purchaseOrders.map((po) => {
@@ -63,13 +54,11 @@ export function listPurchaseOrders({ status = '', search = '' } = {}) {
   }
   return items;
 }
-
 export function createPurchaseOrder(payload) {
   const db = getDb();
   const supplier = typeof payload?.supplier === 'string' ? payload.supplier.trim() : '';
   const skuId = typeof payload?.skuId === 'string' ? payload.skuId.trim() : '';
   const expectedQty = Number(payload?.expectedQty);
-
   if (!supplier || !skuId || !Number.isFinite(expectedQty) || expectedQty <= 0) {
     const err = new Error('Valid supplier, skuId, and positive expectedQty are required');
     err.status = 400;
@@ -79,14 +68,12 @@ export function createPurchaseOrder(payload) {
   const poId = typeof payload?.id === 'string' && payload.id.trim()
     ? payload.id.trim()
     : nextId('PO');
-
   if (db.purchaseOrders.some((p) => p.id.toLowerCase() === poId.toLowerCase())) {
     const err = new Error(`Purchase order ${poId} already exists`);
     err.status = 409;
     err.code = 'DUPLICATE_PO';
     throw err;
   }
-
   const sku = db.skus.find((s) => s.id === skuId);
   const po = {
     id: poId,
@@ -106,7 +93,6 @@ export function createPurchaseOrder(payload) {
   appendAudit('inbound', 'PO_CREATED', `Created ${po.id} from ${po.supplier} (${po.expectedQty} units of ${po.skuId})`);
   return { ...po, skuName: sku?.name || po.skuId, completionPct: 0 };
 }
-
 export function updatePurchaseOrderStatus(poId, { status, qcStatus } = {}) {
   const db = getDb();
   const po = db.purchaseOrders.find((p) => p.id === poId);
@@ -133,7 +119,6 @@ export function updatePurchaseOrderStatus(poId, { status, qcStatus } = {}) {
   appendAudit('inbound', 'PO_STATUS_UPDATED', `${po.id} moved to ${po.status}`);
   return po;
 }
-
 export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' } = {}) {
   const db = getDb();
   const po = db.purchaseOrders.find((p) => p.id === poId);
@@ -172,10 +157,8 @@ export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' 
   }
   po.receivedQty = po.receivedQty + qty;
   po.status = po.receivedQty >= po.expectedQty ? 'qc_pending' : 'receiving';
-
   sku.onHand += qty;
   sku.daysSinceLastMove = 0;
-
   const task = {
     id: nextId('PA'),
     poId: po.id,
@@ -187,12 +170,10 @@ export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' 
     startedAt: new Date().toISOString()
   };
   db.putAwayTasks.unshift(task);
-
   saveDb(db);
   appendAudit('inbound', 'PO_RECEIVED', `Received ${qty} units on ${po.id} for ${po.skuId}; put-away ${task.id} queued`);
   return { purchaseOrder: po, putAwayTask: task };
 }
-
 export function listPutAwayTasks() {
   const db = getDb();
   return db.putAwayTasks.map((t) => {
@@ -200,7 +181,6 @@ export function listPutAwayTasks() {
     return { ...t, skuName: sku?.name || t.skuId };
   });
 }
-
 export function updatePutAwayTask(taskId, { status, processedQty, quantity } = {}) {
   const db = getDb();
   const task = db.putAwayTasks.find((t) => t.id === taskId);

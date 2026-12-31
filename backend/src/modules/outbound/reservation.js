@@ -1,12 +1,10 @@
-export function getAvailableStock(sku) {
+﻿export function getAvailableStock(sku) {
   if (!sku) return 0;
   return (sku.onHand || 0) - (sku.reserved || 0);
 }
-
 export function reserveStockForOrder({ db, orderId, skuId, qty }) {
   const sku = db.skus.find((s) => s.id === skuId) || null;
   const available = getAvailableStock(sku);
-
   const existingOrder = orderId ? db.salesOrders?.find((o) => o.id === orderId) : null;
   if (existingOrder?.stockReserved) {
     return {
@@ -16,7 +14,6 @@ export function reserveStockForOrder({ db, orderId, skuId, qty }) {
       sku
     };
   }
-
   if (!sku) {
     return {
       reserved: false,
@@ -26,7 +23,6 @@ export function reserveStockForOrder({ db, orderId, skuId, qty }) {
       reason: 'SKU_NOT_FOUND'
     };
   }
-
   if (!Number.isFinite(qty) || qty <= 0) {
     return {
       reserved: false,
@@ -36,7 +32,6 @@ export function reserveStockForOrder({ db, orderId, skuId, qty }) {
       reason: 'INVALID_QUANTITY'
     };
   }
-
   if (available < qty) {
     return {
       reserved: false,
@@ -46,12 +41,10 @@ export function reserveStockForOrder({ db, orderId, skuId, qty }) {
       reason: 'INSUFFICIENT_STOCK'
     };
   }
-
   sku.reserved = (sku.reserved || 0) + qty;
   if (existingOrder) {
     existingOrder.stockReserved = true;
   }
-
   return {
     reserved: true,
     duplicate: false,

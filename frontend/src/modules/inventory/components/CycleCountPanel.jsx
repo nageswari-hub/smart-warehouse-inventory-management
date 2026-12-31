@@ -1,10 +1,8 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Calculator, ClipboardList } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function CycleCountPanel({ schedule = [], recommendations = [] }) {
   const [counts, setCounts] = useState({});
-
   const liveVariances = useMemo(() => {
     return schedule
       .filter((row) => counts[row.skuId] !== undefined && counts[row.skuId] !== '')
@@ -15,11 +13,9 @@ export default function CycleCountPanel({ schedule = [], recommendations = [] })
         return { skuId: row.skuId, diff, pct, status: Math.abs(pct) > 5 ? 'critical' : diff === 0 ? 'healthy' : 'warning' };
       });
   }, [schedule, counts]);
-
   const urgentCount = schedule.filter((s) => s.priority === 'urgent').length;
   const orderNeeded = recommendations.filter((r) => r.needsOrder);
   const totalSpend = orderNeeded.reduce((sum, r) => sum + r.estimatedSpend, 0);
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
       <div className="grid-2">
@@ -27,7 +23,7 @@ export default function CycleCountPanel({ schedule = [], recommendations = [] })
           <div className="card-header">
             <div>
               <h3 className="card-title">ABC Cycle Count Schedule</h3>
-              <p className="card-sub">{urgentCount} urgent counts due • Enter physical counts to preview variance</p>
+              <p className="card-sub">{urgentCount} urgent counts due â€¢ Enter physical counts to preview variance</p>
             </div>
             <ClipboardList size={18} color="#047857" />
           </div>
@@ -71,7 +67,7 @@ export default function CycleCountPanel({ schedule = [], recommendations = [] })
                             {v.diff > 0 ? `+${v.diff}` : v.diff} ({v.pct}%)
                           </span>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>â€”</span>
                         )}
                       </td>
                     </tr>
@@ -81,13 +77,12 @@ export default function CycleCountPanel({ schedule = [], recommendations = [] })
             </table>
           </div>
         </div>
-
         <div className="card">
           <div className="card-header">
             <div>
               <h3 className="card-title">EOQ &amp; Safety Stock Optimizer</h3>
               <p className="card-sub">
-                {orderNeeded.length} SKUs recommended to reorder • Est. spend ${totalSpend.toLocaleString()}
+                {orderNeeded.length} SKUs recommended to reorder â€¢ Est. spend ${totalSpend.toLocaleString()}
               </p>
             </div>
             <Calculator size={18} color="#2563eb" />

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   ResponsiveContainer,
   LineChart,
@@ -9,7 +9,6 @@ import {
   Tooltip,
   Legend
 } from 'recharts';
-
 export default function SlaTrendChart({ trends }) {
   return (
     <div className="card">

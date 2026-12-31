@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { executiveApi } from './api.js';
 import { useExecutiveData } from './hooks/useExecutiveData.js';
@@ -8,14 +8,12 @@ import SlaTrendChart from './components/SlaTrendChart.jsx';
 import ZoneTable from './components/ZoneTable.jsx';
 import ActivityFeed from './components/ActivityFeed.jsx';
 import './styles.css';
-
 export default function ExecutiveDashboard() {
   const [days, setDays] = useState(14);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [exporting, setExporting] = useState(false);
   const { summary, trends, zones, activity, loading, error, setError, lastUpdated, reload } =
     useExecutiveData(days, autoRefresh, 30000);
-
   const handleExportCsv = async () => {
     try {
       setExporting(true);
@@ -34,7 +32,6 @@ export default function ExecutiveDashboard() {
       setExporting(false);
     }
   };
-
   if (error) {
     return (
       <div className="error-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -43,11 +40,9 @@ export default function ExecutiveDashboard() {
       </div>
     );
   }
-
   if (loading && !summary) {
     return <div className="empty-state">Loading executive overview...</div>;
   }
-
   if (!summary) {
     return (
       <div className="card empty-state">
@@ -56,7 +51,6 @@ export default function ExecutiveDashboard() {
       </div>
     );
   }
-
   return (
     <div className="exec-dashboard">
       <div className="exec-toolbar">
@@ -86,14 +80,11 @@ export default function ExecutiveDashboard() {
           <Download size={14} /> {exporting ? 'Exporting...' : 'Export CSV Summary'}
         </button>
       </div>
-
       <KpiRibbon summary={summary} zoneCount={zones.length} />
-
       <div className="grid-2">
         <ThroughputChart trends={trends} days={days} />
         <SlaTrendChart trends={trends} />
       </div>
-
       <div className="grid-2">
         <ZoneTable zones={zones} />
         <ActivityFeed activity={activity} />

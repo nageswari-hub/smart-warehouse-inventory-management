@@ -1,7 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+﻿import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronUp, Plus, RotateCcw, Save, TriangleAlert } from 'lucide-react';
 import { createSku } from '../api.js';
-
 const styles = `
   .add-sku { container: add-sku / inline-size; min-width: 0; margin-bottom: 18px; overflow-wrap: anywhere; }
   .add-sku .card-header { margin: 0; flex-wrap: wrap; }
@@ -39,20 +38,17 @@ const styles = `
     .add-sku .actions .btn { flex: 1 1 auto; justify-content: center; }
   }
 `;
-
 const initial = {
   id: '', name: '', category: '', zoneId: '', bin: '', abcClass: 'B',
   onHand: '0', reserved: '0', unitCost: '10', reorderPoint: '25', dailyDemand: ''
 };
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const numericFields = ['onHand', 'reserved', 'unitCost', 'reorderPoint', 'dailyDemand'];
-
 function validate(form) {
   const errors = {};
   if (!form.name.trim()) errors.name = 'Enter a product name.';
   if (!form.category.trim()) errors.category = 'Enter a category.';
   if (!['A', 'B', 'C'].includes(form.abcClass)) errors.abcClass = 'Select class A, B or C.';
-
   for (const key of numericFields) {
     const text = form[key].trim();
     if (!text && key === 'dailyDemand') continue;
@@ -76,7 +72,6 @@ function validate(form) {
   }
   return errors;
 }
-
 function payloadFor(form) {
   const payload = {
     name: form.name.trim(), category: form.category.trim(), abcClass: form.abcClass,
@@ -89,7 +84,6 @@ function payloadFor(form) {
   if (form.dailyDemand.trim()) payload.velocity30d = Number(form.dailyDemand) * 30;
   return payload;
 }
-
 export default function AddSkuForm({ onSkuCreated, zones = [] }) {
   const prefix = useId();
   const formRef = useRef(null);
@@ -104,35 +98,30 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
   const [focus, setFocus] = useState('');
   const errors = { ...validate(form), ...serverErrors };
   const dirty = Object.keys(initial).some(key => initial[key] !== form[key]);
-
   useEffect(() => {
     if (!focus || saving) return;
     const target = focus === 'toggle' ? toggle.current : formRef.current?.elements.namedItem(focus);
     target?.focus();
     setFocus('');
   }, [focus, saving]);
-
   function reset() {
     setForm(initial);
     setTouched({});
     setServerErrors({});
     setNotice(null);
   }
-
   function cancel() {
     if (submitting.current || (dirty && !window.confirm('Discard unsaved SKU changes?'))) return;
     reset();
     setOpen(false);
     setFocus('toggle');
   }
-
   function change(event) {
     const { name, value } = event.target;
     setForm(prev => ({ ...prev, [name]: value }));
     if (serverErrors[name]) setServerErrors({});
     setNotice(null);
   }
-
   async function submit(event) {
     event.preventDefault();
     if (submitting.current || !open) return;
@@ -142,7 +131,6 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
       setFocus(invalid);
       return;
     }
-
     submitting.current = true;
     setSaving(true);
     setNotice(null);
@@ -174,7 +162,6 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
       setSaving(false);
     }
   }
-
   function field(key, label, placeholder, required = false) {
     const id = prefix + '-' + key;
     const error = (touched[key] || serverErrors[key]) ? errors[key] : null;
@@ -204,12 +191,10 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
       </div>
     );
   }
-
   const stock = Number(form.onHand);
   const available = errors.onHand || errors.reserved ? null : stock - Number(form.reserved);
   const value = errors.onHand || errors.unitCost ? null : Math.round(stock * Number(form.unitCost));
   const reorder = !errors.onHand && !errors.reorderPoint && stock <= Number(form.reorderPoint);
-
   return (
     <section className="card add-sku" aria-label="SKU creation">
       <style>{styles}</style>
@@ -226,7 +211,7 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
             setFocus('id');
           }}>
           {open ? <ChevronUp size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-          {open ? 'Collapse form' : saving ? 'Refreshing…' : 'Add New SKU'}
+          {open ? 'Collapse form' : saving ? 'Refreshingâ€¦' : 'Add New SKU'}
         </button>
       </header>
       {notice && (
@@ -265,8 +250,8 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
             </div>
           </fieldset>
           <div className="preview" aria-live="polite">
-            <span>Available stock: <strong>{available === null ? '—' : available.toLocaleString()}</strong></span>
-            <span>Inventory value: <strong>{value === null ? '—' : money.format(value)}</strong></span>
+            <span>Available stock: <strong>{available === null ? 'â€”' : available.toLocaleString()}</strong></span>
+            <span>Inventory value: <strong>{value === null ? 'â€”' : money.format(value)}</strong></span>
             {reorder && <span className="warning"><TriangleAlert size={15} aria-hidden="true" />
               Initial stock is at or below the reorder level.</span>}
           </div>
@@ -275,7 +260,7 @@ export default function AddSkuForm({ onSkuCreated, zones = [] }) {
             <button type="button" className="btn" disabled={!open || saving}
               onClick={() => { reset(); setFocus('id'); }}><RotateCcw size={14} aria-hidden="true" /> Reset</button>
             <button type="submit" className="btn btn-primary" disabled={!open || saving}>
-              <Save size={14} aria-hidden="true" /> {saving ? 'Saving…' : 'Save SKU'}
+              <Save size={14} aria-hidden="true" /> {saving ? 'Savingâ€¦' : 'Save SKU'}
             </button>
           </div>
         </form>

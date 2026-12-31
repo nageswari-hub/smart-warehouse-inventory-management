@@ -1,5 +1,4 @@
-import React from 'react';
-
+﻿import React from 'react';
 export function KpiCard({ title, value, subtitle, icon: Icon, iconBg, iconColor }) {
   return (
     <div className="card kpi-card">
@@ -16,7 +15,6 @@ export function KpiCard({ title, value, subtitle, icon: Icon, iconBg, iconColor 
     </div>
   );
 }
-
 export function StatusBadge({ status, tone }) {
   const map = {
     healthy: 'success',
@@ -50,7 +48,6 @@ export function StatusBadge({ status, tone }) {
   const label = String(status || 'unknown').replace(/_/g, ' ');
   return <span className={`badge badge-${variant}`}>{label}</span>;
 }
-
 export function ProgressBar({ value, tone }) {
   const pct = Math.max(0, Math.min(100, Number(value) || 0));
   const resolved = tone || (pct >= 88 ? 'danger' : pct >= 70 ? 'warning' : 'success');

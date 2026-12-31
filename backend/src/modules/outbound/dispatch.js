@@ -1,10 +1,8 @@
-import { nextId } from '../../db/store.js';
-
+﻿import { nextId } from '../../db/store.js';
 export function buildTrackingNumber(carrier = 'FX') {
   const prefix = String(carrier).slice(0, 2).toUpperCase();
   return `${prefix}-${Math.floor(10000000 + Math.random() * 89999999)}`;
 }
-
 export function generateDispatchForOrder({
   db,
   order,
@@ -15,7 +13,6 @@ export function generateDispatchForOrder({
   if (existing) {
     return { dispatch: existing, created: false };
   }
-
   const dispatch = {
     id: nextId('DSP'),
     orderId: order.id,
@@ -25,7 +22,6 @@ export function generateDispatchForOrder({
     status,
     scheduledAt: new Date().toISOString()
   };
-
   db.dispatches.unshift(dispatch);
   return { dispatch, created: true };
 }

@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+﻿import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   linearRegression,
@@ -8,7 +8,6 @@ import {
   computeExecutiveHealthScore,
   buildExecutiveForecastReport
 } from '../forecasting.js';
-
 describe('executive forecasting engine', () => {
   it('computes accurate linear regression on linear series', () => {
     const res = linearRegression([10, 20, 30, 40]);
@@ -16,7 +15,6 @@ describe('executive forecasting engine', () => {
     assert.equal(res.intercept, 10);
     assert.equal(res.rSquared, 1);
   });
-
   it('generates horizon forecast points with confidence bounds', () => {
     const history = [{ inboundUnits: 100 }, { inboundUnits: 110 }, { inboundUnits: 120 }];
     const result = forecastSeries(history, 'inboundUnits', 5);
@@ -24,7 +22,6 @@ describe('executive forecasting engine', () => {
     assert.ok(result.points[0].upperBound >= result.points[0].projected);
     assert.ok(result.points[0].lowerBound <= result.points[0].projected);
   });
-
   it('detects statistical spikes via z-score', () => {
     const history = [
       { date: '01-01', inboundUnits: 100 },
@@ -37,7 +34,6 @@ describe('executive forecasting engine', () => {
     assert.ok(anomalies.length >= 1);
     assert.equal(anomalies[0].direction, 'spike');
   });
-
   it('estimates zone days to full and risk classification', () => {
     const zones = [
       { id: 'Z-A', name: 'Zone A', capacity: 1000, used: 920 },
@@ -47,7 +43,6 @@ describe('executive forecasting engine', () => {
     assert.equal(projections[0].risk, 'critical');
     assert.equal(projections[1].risk, 'low');
   });
-
   it('computes composite health grade and full forecast report', () => {
     const kpis = { fillRatePct: 97, onTimeShipPct: 96, inventoryAccuracyPct: 99, utilizationPct: 76, exceptionOrders: 0, lowStockCount: 1 };
     const health = computeExecutiveHealthScore(kpis);
