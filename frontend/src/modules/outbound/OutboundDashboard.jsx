@@ -172,6 +172,9 @@ export default function OutboundDashboard() {
     return true;
   });
 
+  const hasOrderFilters = Boolean(statusFilter || priorityFilter || search);
+  const hasDispatchFilters = Boolean(dispatchStatusFilter || dispatchSearch);
+
   const ordersTotalPages = Math.max(1, Math.ceil(orders.length / PAGE_SIZE));
   const safeOrdersPage = Math.min(ordersPage, ordersTotalPages);
   const paginatedOrders = orders.slice((safeOrdersPage - 1) * PAGE_SIZE, safeOrdersPage * PAGE_SIZE);
@@ -357,7 +360,27 @@ export default function OutboundDashboard() {
             <tbody>
               {paginatedOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="empty-state">No sales orders found.</td>
+                  <td colSpan={8} className="empty-state">
+                    <div>
+                      {hasOrderFilters
+                        ? 'No sales orders match your current search or filters.'
+                        : 'No sales orders yet. Create a new order to get started.'}
+                    </div>
+                    {hasOrderFilters && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ marginTop: 8 }}
+                        onClick={() => {
+                          setStatusFilter('');
+                          setPriorityFilter('');
+                          setSearch('');
+                        }}
+                      >
+                        Clear Filters
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ) : (
                 paginatedOrders.map((o) => (
@@ -370,7 +393,23 @@ export default function OutboundDashboard() {
                     <td>{o.skuId} × {o.qty}</td>
                     <td><StatusBadge status={o.priority} /></td>
                     <td>{o.carrier}</td>
-                    <td>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                    <td>
+                      <div>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          marginTop: 4,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: o.slaAtRisk ? '#fef2f2' : '#ecfdf5',
+                          color: o.slaAtRisk ? '#dc2626' : '#059669'
+                        }}
+                      >
+                        {o.slaAtRisk ? 'At Risk' : 'Safe'}
+                      </span>
+                    </td>
                     <td>
                       <StatusBadge status={o.status} />
                       {o.note && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 3 }}>{o.note}</div>}
@@ -463,7 +502,26 @@ export default function OutboundDashboard() {
               <tbody>
                 {paginatedDispatches.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="empty-state">No dispatches found.</td>
+                    <td colSpan={7} className="empty-state">
+                      <div>
+                        {hasDispatchFilters
+                          ? 'No dispatches match your current search or status filter.'
+                          : 'No dispatches yet. Dispatches appear automatically when orders ship.'}
+                      </div>
+                      {hasDispatchFilters && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ marginTop: 8 }}
+                          onClick={() => {
+                            setDispatchStatusFilter('');
+                            setDispatchSearch('');
+                          }}
+                        >
+                          Clear Filters
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ) : (
                   paginatedDispatches.map((d) => (
