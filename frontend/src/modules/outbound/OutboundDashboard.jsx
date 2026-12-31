@@ -20,6 +20,7 @@ export default function OutboundDashboard() {
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [activeTab, setActiveTab] = useState('orders');
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
 
@@ -253,11 +254,16 @@ export default function OutboundDashboard() {
                       {o.note && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 3 }}>{o.note}</div>}
                     </td>
                     <td>
-                      {NEXT_ORDER_STATUS[o.status] && (
-                        <button className="btn btn-primary btn-sm" onClick={() => handleAdvance(o)}>
-                          {NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button type="button" className="btn btn-sm" onClick={() => setSelectedOrder(o)}>
+                          View Details
                         </button>
-                      )}
+                        {NEXT_ORDER_STATUS[o.status] && (
+                          <button className="btn btn-primary btn-sm" onClick={() => handleAdvance(o)}>
+                            {NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -326,6 +332,58 @@ export default function OutboundDashboard() {
           </div>
         </div>
       </div>
+      )}
+
+      {selectedOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedOrder(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 50,
+            padding: 16
+          }}
+        >
+          <div
+            className="card"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 480 }}
+          >
+            <div className="card-header">
+              <div>
+                <h3 className="card-title">Order Details: {selectedOrder.id}</h3>
+                <p className="card-sub">{selectedOrder.customer}</p>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => setSelectedOrder(null)}>
+                Close
+              </button>
+            </div>
+            <div style={{ display: 'grid', gap: 10, fontSize: 14 }}>
+              <div><strong>Order ID:</strong> {selectedOrder.id}</div>
+              <div><strong>Customer:</strong> {selectedOrder.customer}</div>
+              <div><strong>Item / SKU:</strong> {selectedOrder.skuName || selectedOrder.skuId} ({selectedOrder.skuId})</div>
+              <div><strong>Quantity:</strong> {selectedOrder.qty}</div>
+              <div><strong>Status:</strong> <StatusBadge status={selectedOrder.status} /></div>
+              <div><strong>Priority:</strong> <StatusBadge status={selectedOrder.priority} /></div>
+              <div><strong>Carrier:</strong> {selectedOrder.carrier}</div>
+              <div>
+                <strong>Created / SLA Cutoff:</strong>{' '}
+                {selectedOrder.createdAt
+                  ? new Date(selectedOrder.createdAt).toLocaleString()
+                  : new Date(selectedOrder.slaCutoff).toLocaleString()}
+              </div>
+              {selectedOrder.note && (
+                <div style={{ color: '#dc2626' }}><strong>Note:</strong> {selectedOrder.note}</div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
