@@ -17,6 +17,7 @@ export default function OutboundDashboard() {
   const [dispatches, setDispatches] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [dispatchStatusFilter, setDispatchStatusFilter] = useState('');
+  const [dispatchSearch, setDispatchSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -88,9 +89,16 @@ export default function OutboundDashboard() {
     { stage: 'Exception', count: summary.exception }
   ];
 
-  const filteredDispatches = dispatchStatusFilter
-    ? dispatches.filter((d) => d.status === dispatchStatusFilter)
-    : dispatches;
+  const dispatchQuery = dispatchSearch.trim().toLowerCase();
+  const filteredDispatches = dispatches.filter((d) => {
+    if (dispatchStatusFilter && d.status !== dispatchStatusFilter) return false;
+    if (dispatchQuery) {
+      const idMatch = (d.id || '').toLowerCase().includes(dispatchQuery);
+      const orderMatch = (d.orderId || '').toLowerCase().includes(dispatchQuery);
+      if (!idMatch && !orderMatch) return false;
+    }
+    return true;
+  });
 
   return (
     <div>
@@ -306,6 +314,18 @@ export default function OutboundDashboard() {
                 </button>
               ))}
             </div>
+            <input
+              className="input"
+              placeholder="Search dispatch ID or order ID..."
+              style={{ minWidth: 220 }}
+              value={dispatchSearch}
+              onChange={(e) => setDispatchSearch(e.target.value)}
+            />
+            {dispatchSearch && (
+              <button type="button" className="btn btn-sm" onClick={() => setDispatchSearch('')}>
+                Clear
+              </button>
+            )}
           </div>
           <div className="table-wrap">
             <table>
