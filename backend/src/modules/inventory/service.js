@@ -1,5 +1,9 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 
+function inventoryError(status, code, message) {
+  return Object.assign(new Error(message), { status, code });
+}
+
 function enrichSku(sku) {
   const available = Math.max(0, sku.onHand - sku.reserved);
   const daysOfSupply = sku.velocity30d > 0 ? Number(((available / sku.velocity30d) * 30).toFixed(1)) : 999;
@@ -39,10 +43,7 @@ export function listSkus({ search = '', zoneId = '', abcClass = '', status = '' 
 export function createSku(payload) {
   const db = getDb();
   if (!payload?.name || !payload?.category) {
-    const err = new Error('SKU name and category are required');
-    err.status = 400;
-    err.code = 'VALIDATION_ERROR';
-    throw err;
+    throw inventoryError(400, 'VALIDATION_ERROR', 'SKU name and category are required');
   }
   const newSku = {
     id: payload.id || nextId('SKU'),
@@ -69,17 +70,11 @@ export function adjustStock(skuId, { delta, reason = 'Manual adjustment' } = {})
   const db = getDb();
   const sku = db.skus.find((s) => s.id === skuId);
   if (!sku) {
-    const err = new Error(`SKU ${skuId} not found`);
-    err.status = 404;
-    err.code = 'SKU_NOT_FOUND';
-    throw err;
+    throw inventoryError(404, 'SKU_NOT_FOUND', `SKU ${skuId} not found`);
   }
   const amount = Number(delta);
   if (!Number.isFinite(amount) || amount === 0) {
-    const err = new Error('Adjustment delta must be a non-zero number');
-    err.status = 400;
-    err.code = 'INVALID_DELTA';
-    throw err;
+    throw inventoryError(400, 'INVALID_DELTA', 'Adjustment delta must be a non-zero number');
   }
   sku.onHand = Math.max(0, sku.onHand + amount);
   sku.daysSinceLastMove = 0;
