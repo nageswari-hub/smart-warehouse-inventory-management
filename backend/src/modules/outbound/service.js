@@ -2,8 +2,7 @@ import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validateSalesOrderInput } from './validators.js';
 import { reserveStockForOrder } from './reservation.js';
 import { generateDispatchForOrder } from './dispatch.js';
-
-const ALLOWED_STATUSES = ['pending', 'picking', 'packing', 'ready_to_ship', 'shipped', 'exception'];
+import { validateOrderTransition } from './picking.js';
 
 export function getOutboundSummary() {
   const db = getDb();
@@ -102,14 +101,9 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
     err.code = 'ORDER_NOT_FOUND';
     throw err;
   }
-  if (!ALLOWED_STATUSES.includes(status)) {
-    const err = new Error(`Invalid order status: ${status}`);
-    err.status = 400;
-    err.code = 'INVALID_STATUS';
-    throw err;
-  }
-
   const prevStatus = order.status;
+  validateOrderTransition(prevStatus, status);
+
   order.status = status;
   if (picker) order.picker = picker;
   if (status === 'picking' && !order.picker) order.picker = 'Auto-Assigned';
@@ -117,10 +111,11 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
   let dispatch = null;
   if (status === 'shipped' && prevStatus !== 'shipped') {
     const sku = db.skus.find((s) => s.id === order.skuId);
-    if (sku) {
+    if (sku && !order.stockDeducted) {
       sku.reserved = Math.max(0, sku.reserved - order.qty);
       sku.onHand = Math.max(0, sku.onHand - order.qty);
       sku.daysSinceLastMove = 0;
+      order.stockDeducted = true;
     }
     const result = generateDispatchForOrder({ db, order });
     if (result.created) {
