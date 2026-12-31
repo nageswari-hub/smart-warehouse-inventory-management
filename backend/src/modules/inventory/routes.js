@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import { getDb } from '../../db/store.js';
-import { createSku, listSkus } from './service.js';
+import { adjustStock, createSku, listSkus } from './service.js';
 import {
-  handleAdjustStock,
   handleGetAlerts,
   handleListBatches,
   handleGetAbcSummary
@@ -34,10 +33,13 @@ router.get('/skus', (req, res, next) => {
   }
 });
 
+function auditActor(user) {
+  return user?.id ?? user?.username ?? user?.name ?? user?.email;
+}
+
 router.post('/skus', (req, res, next) => {
   try {
-    const actor = req.user?.id ?? req.user?.username ?? req.user?.name ?? req.user?.email;
-    const sku = createSku(req.body, actor);
+    const sku = createSku(req.body, auditActor(req.user));
     res.status(201).json(sku);
   } catch (err) {
     if (err?.status === 400 && err.code === 'VALIDATION_ERROR') return next(err);
@@ -46,7 +48,17 @@ router.post('/skus', (req, res, next) => {
   }
 });
 
-router.patch('/skus/:id/adjust', handleAdjustStock);
+router.patch('/skus/:id/adjust', (req, res, next) => {
+  try {
+    const sku = adjustStock(req.params.id, req.body, auditActor(req.user));
+    res.status(200).json(sku);
+  } catch (err) {
+    if (err?.status === 400 && ['INVALID_DELTA', 'VALIDATION_ERROR'].includes(err.code)) return next(err);
+    if (err?.status === 404 && err.code === 'SKU_NOT_FOUND') return next(err);
+    next(new Error('Unable to adjust inventory stock'));
+  }
+});
+
 router.get('/alerts', handleGetAlerts);
 router.get('/batches', handleListBatches);
 router.get('/abc-summary', handleGetAbcSummary);
