@@ -38,9 +38,11 @@ export function getOutboundSummary() {
 
 export function listSalesOrders({ status = '', priority = '', search = '' } = {}) {
   const db = getDb();
+  const now = Date.now();
   let items = db.salesOrders.map((o) => {
     const sku = db.skus.find((s) => s.id === o.skuId);
-    return { ...o, skuName: sku?.name || o.skuId };
+    const slaAtRisk = o.status !== 'shipped' && new Date(o.slaCutoff).getTime() - now < 3 * 3600 * 1000;
+    return { ...o, skuName: sku?.name || o.skuId, slaAtRisk };
   });
   if (status) items = items.filter((o) => o.status === status);
   if (priority) items = items.filter((o) => o.priority === priority);

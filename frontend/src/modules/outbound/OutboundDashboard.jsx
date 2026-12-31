@@ -370,7 +370,23 @@ export default function OutboundDashboard() {
                     <td>{o.skuId} × {o.qty}</td>
                     <td><StatusBadge status={o.priority} /></td>
                     <td>{o.carrier}</td>
-                    <td>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                    <td>
+                      <div>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          marginTop: 4,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: o.slaAtRisk ? '#fef2f2' : '#ecfdf5',
+                          color: o.slaAtRisk ? '#dc2626' : '#059669'
+                        }}
+                      >
+                        {o.slaAtRisk ? 'At Risk' : 'Safe'}
+                      </span>
+                    </td>
                     <td>
                       <StatusBadge status={o.status} />
                       {o.note && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 3 }}>{o.note}</div>}
