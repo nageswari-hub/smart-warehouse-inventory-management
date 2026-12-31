@@ -1,8 +1,8 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validateSalesOrderInput } from './validators.js';
 import { reserveStockForOrder } from './reservation.js';
-
-const ALLOWED_STATUSES = ['pending', 'picking', 'packing', 'ready_to_ship', 'shipped', 'exception'];
+import { generateDispatchForOrder } from './dispatch.js';
+import { validateOrderTransition } from './picking.js';
 
 export function getOutboundSummary() {
   const db = getDb();
@@ -101,14 +101,9 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
     err.code = 'ORDER_NOT_FOUND';
     throw err;
   }
-  if (!ALLOWED_STATUSES.includes(status)) {
-    const err = new Error(`Invalid order status: ${status}`);
-    err.status = 400;
-    err.code = 'INVALID_STATUS';
-    throw err;
-  }
-
   const prevStatus = order.status;
+  validateOrderTransition(prevStatus, status);
+
   order.status = status;
   if (picker) order.picker = picker;
   if (status === 'picking' && !order.picker) order.picker = 'Auto-Assigned';
@@ -116,23 +111,15 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
   let dispatch = null;
   if (status === 'shipped' && prevStatus !== 'shipped') {
     const sku = db.skus.find((s) => s.id === order.skuId);
-    if (sku) {
+    if (sku && !order.stockDeducted) {
       sku.reserved = Math.max(0, sku.reserved - order.qty);
       sku.onHand = Math.max(0, sku.onHand - order.qty);
       sku.daysSinceLastMove = 0;
+      order.stockDeducted = true;
     }
-    const existing = db.dispatches.find((d) => d.orderId === order.id);
-    if (!existing) {
-      dispatch = {
-        id: nextId('DSP'),
-        orderId: order.id,
-        carrier: order.carrier,
-        trackingNo: `${order.carrier.slice(0, 2).toUpperCase()}-${Math.floor(10000000 + Math.random() * 89999999)}`,
-        dockDoor: 'OUT-1',
-        status: 'in_transit',
-        scheduledAt: new Date().toISOString()
-      };
-      db.dispatches.unshift(dispatch);
+    const result = generateDispatchForOrder({ db, order });
+    if (result.created) {
+      dispatch = result.dispatch;
     }
   }
 
@@ -141,12 +128,18 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
   return { order, dispatch };
 }
 
-export function listDispatches() {
+export function listDispatches({ status = '', carrier = '' } = {}) {
   const db = getDb();
-  return db.dispatches.map((d) => {
+  let items = db.dispatches.map((d) => {
     const order = db.salesOrders.find((o) => o.id === d.orderId);
     return { ...d, customer: order?.customer || 'Unknown' };
   });
+  if (status) items = items.filter((d) => d.status === status);
+  if (carrier) {
+    const q = carrier.toLowerCase();
+    items = items.filter((d) => (d.carrier || '').toLowerCase() === q);
+  }
+  return items;
 }
 
 export function updateDispatchStatus(dispatchId, { status } = {}) {
