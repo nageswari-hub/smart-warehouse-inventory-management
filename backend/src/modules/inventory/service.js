@@ -1,6 +1,6 @@
-import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+import { getDb, nextId, appendAudit } from '../../db/store.js';
 import { enrichSku } from './enrichment.js';
-import { validateSkuPayload } from './validators.js';
+import { validateSkuPayload, validateStockAdjustment } from './validators.js';
 
 function inventoryError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
@@ -98,40 +98,56 @@ export function createSku(payload, actor) {
   };
   const result = enrichSku(sku);
   const detail = `Added ${sku.id} (${sku.name}) in ${zoneId}, on hand: ${sku.onHand}`;
+  saveWithAudit(db, [sku, ...db.skus], 'SKU_CREATED', detail, actor);
+  return result;
+}
+
+function saveWithAudit(db, skus, action, detail, actor) {
   const previousSkus = db.skus;
   const previousLogs = db.auditLogs;
   // appendAudit saves the entire store. Stage both arrays for one write and rollback.
   db.auditLogs = previousLogs.slice();
   try {
-    db.skus = [sku, ...previousSkus];
-    appendAudit('inventory', 'SKU_CREATED', actor == null ? detail : `${detail} by ${actor}`);
+    db.skus = skus;
+    appendAudit('inventory', action, actor == null ? detail : `${detail} by ${actor}`);
   } catch (err) {
     db.skus = previousSkus;
     db.auditLogs = previousLogs;
     throw err;
   }
-  return result;
 }
 
-export function adjustStock(skuId, { delta, reason = 'Manual adjustment' } = {}) {
+export function adjustStock(skuId, payload, actor) {
   const db = getDb();
-  const sku = db.skus.find((s) => s.id === skuId);
-  if (!sku) {
+  const index = db.skus.findIndex((sku) => sku.id === skuId);
+  if (index < 0) {
     throw inventoryError(404, 'SKU_NOT_FOUND', `SKU ${skuId} not found`);
   }
-  const amount = Number(delta);
-  if (!Number.isFinite(amount) || amount === 0) {
-    throw inventoryError(400, 'INVALID_DELTA', 'Adjustment delta must be a non-zero number');
+  const { delta, reason } = validateStockAdjustment(payload);
+  const sku = db.skus[index];
+  const previous = sku.onHand;
+  if (!Number.isFinite(previous) || previous < 0) {
+    throw new Error('Invalid stored stock quantity');
   }
-  sku.onHand = Math.max(0, sku.onHand + amount);
-  sku.daysSinceLastMove = 0;
-  saveDb(db);
-  appendAudit(
-    'inventory',
-    'STOCK_ADJUSTED',
-    `${sku.id} adjusted by ${amount > 0 ? '+' : ''}${amount} (${reason}) -> ${sku.onHand} on hand`
-  );
-  return enrichSku(sku);
+  const onHand = Math.max(0, previous + delta);
+  if (onHand > Number.MAX_SAFE_INTEGER || (previous > 0 && onHand === previous)) {
+    throw inventoryError(400, 'INVALID_DELTA', 'Adjustment exceeds supported stock precision');
+  }
+  const applied = onHand - previous;
+  const operation = delta > 0 ? 'stock-in' : 'stock-out';
+  const updated = {
+    ...sku,
+    onHand,
+    daysSinceLastMove: applied === 0 ? sku.daysSinceLastMove : 0,
+    updatedAt: new Date().toISOString()
+  };
+  const result = enrichSku(updated);
+  const skus = db.skus.slice();
+  skus[index] = updated;
+  const detail = `${sku.id} ${operation}: ${previous} -> ${onHand} on hand, ` +
+    `requested delta: ${delta}, applied delta: ${applied}, reason: ${reason}`;
+  saveWithAudit(db, skus, 'STOCK_ADJUSTED', detail, actor);
+  return result;
 }
 
 export function getAlerts() {
