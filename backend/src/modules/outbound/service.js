@@ -1,5 +1,6 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validateSalesOrderInput } from './validators.js';
+import { reserveStockForOrder } from './reservation.js';
 
 const ALLOWED_STATUSES = ['pending', 'picking', 'packing', 'ready_to_ship', 'shipped', 'exception'];
 
@@ -59,16 +60,13 @@ export function listSalesOrders({ status = '', priority = '', search = '' } = {}
 export function createSalesOrder(payload) {
   const db = getDb();
   const { customer, skuId, qty, priority } = validateSalesOrderInput(payload);
-  const sku = db.skus.find((s) => s.id === skuId);
-  const available = sku ? sku.onHand - sku.reserved : 0;
-  const isShort = !sku || available < qty;
-
-  if (sku && !isShort) {
-    sku.reserved += qty;
-  }
+  const orderId = nextId('SO');
+  const reservation = reserveStockForOrder({ db, orderId, skuId, qty });
+  const sku = reservation.sku;
+  const isShort = !reservation.reserved;
 
   const order = {
-    id: nextId('SO'),
+    id: orderId,
     customer,
     priority,
     channel: payload.channel || 'B2B',
@@ -80,7 +78,8 @@ export function createSalesOrder(payload) {
     picker: null,
     skuId,
     qty,
-    note: isShort ? `Short stock (${available} available, ${qty} needed)` : undefined
+    stockReserved: reservation.reserved,
+    note: isShort ? `Short stock (${reservation.available} available, ${qty} needed)` : undefined
   };
 
   db.salesOrders.unshift(order);
