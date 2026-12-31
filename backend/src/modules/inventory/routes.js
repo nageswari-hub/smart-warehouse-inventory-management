@@ -1,6 +1,7 @@
 import { Router } from 'express';
+import { getDb } from '../../db/store.js';
+import { listSkus } from './service.js';
 import {
-  handleListSkus,
   handleCreateSku,
   handleAdjustStock,
   handleGetAlerts,
@@ -10,7 +11,30 @@ import {
 
 const router = Router();
 
-router.get('/skus', handleListSkus);
+const skuQueryKeys = new Set(['search', 'zoneId', 'abcClass', 'status', 'sortBy', 'sortOrder']);
+
+router.get('/skus', (req, res, next) => {
+  try {
+    const query = req.query;
+    if (Object.keys(query).some((key) => !skuQueryKeys.has(key))) {
+      return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Unsupported SKU query parameter' });
+    }
+
+    const zoneId = typeof query.zoneId === 'string' ? query.zoneId.trim() : '';
+    if (zoneId && !getDb().zones.some((zone) => zone.id === zoneId)) {
+      return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Unknown zoneId' });
+    }
+
+    const items = listSkus(query);
+    res.set('X-Total-Count', String(items.length));
+    res.status(200).json(items);
+  } catch (err) {
+    if (err?.status === 400 && err.code === 'VALIDATION_ERROR') return next(err);
+    // The shared error handler serializes the supplied message.
+    next(new Error('Unable to list inventory SKUs'));
+  }
+});
+
 router.post('/skus', handleCreateSku);
 router.patch('/skus/:id/adjust', handleAdjustStock);
 router.get('/alerts', handleGetAlerts);
