@@ -30,7 +30,27 @@ export default function ExecutiveDashboard() {
   const [activity, setActivity] = useState([]);
   const [days, setDays] = useState(14);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
+
+  const handleExportCsv = async () => {
+    try {
+      setExporting(true);
+      const res = await fetch(executiveApi.exportUrl);
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'executive-warehouse-summary.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const loadData = async (rangeDays = days) => {
     try {
@@ -78,9 +98,9 @@ export default function ExecutiveDashboard() {
             Last 14 Days
           </button>
         </div>
-        <a className="btn btn-primary btn-sm" href={executiveApi.exportUrl} download="executive-warehouse-summary.csv" style={{ textDecoration: 'none' }}>
-          <Download size={14} /> Export CSV Summary
-        </a>
+        <button className="btn btn-primary btn-sm" onClick={handleExportCsv} disabled={exporting}>
+          <Download size={14} /> {exporting ? 'Exporting...' : 'Export CSV Summary'}
+        </button>
       </div>
 
       <div className="kpi-grid">
