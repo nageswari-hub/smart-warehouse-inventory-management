@@ -29,10 +29,12 @@ export default function ExecutiveDashboard() {
   const [zones, setZones] = useState([]);
   const [activity, setActivity] = useState([]);
   const [days, setDays] = useState(14);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const loadData = async (rangeDays = days) => {
     try {
+      setLoading(true);
       setError('');
       const [s, t, z, a] = await Promise.all([
         executiveApi.getSummary(),
@@ -46,6 +48,8 @@ export default function ExecutiveDashboard() {
       setActivity(a);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -53,8 +57,15 @@ export default function ExecutiveDashboard() {
     loadData(days);
   }, [days]);
 
-  if (error) return <div className="error-banner">Failed to load executive metrics: {error}</div>;
-  if (!summary) return <div className="empty-state">Loading executive overview...</div>;
+  if (error) {
+    return (
+      <div className="error-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Failed to load executive metrics: {error}</span>
+        <button className="btn btn-sm" onClick={() => loadData(days)}>Retry</button>
+      </div>
+    );
+  }
+  if (loading || !summary) return <div className="empty-state">Loading executive overview...</div>;
 
   return (
     <div>
