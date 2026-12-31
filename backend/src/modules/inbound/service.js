@@ -205,6 +205,12 @@ export function updatePutAwayTask(taskId, { status } = {}) {
     err.code = 'INVALID_STATUS';
     throw err;
   }
+  if (status === 'completed' && !String(task.targetBin || '').trim()) {
+    const err = new Error('Destination bin (targetBin) is required to complete put-away task');
+    err.status = 400;
+    err.code = 'MISSING_TARGET_BIN';
+    throw err;
+  }
   task.status = status;
   if (status === 'in_progress' && !task.startedAt) {
     task.startedAt = new Date().toISOString();
