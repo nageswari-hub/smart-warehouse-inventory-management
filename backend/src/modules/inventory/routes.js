@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import { getDb } from '../../db/store.js';
-import { adjustStock, createSku, listBatches, listSkus } from './service.js';
+import { adjustStock, createSku, getAbcSummary, listBatches, listSkus } from './service.js';
 import { generateInventoryAlerts } from './alerts.js';
-import { handleGetAbcSummary } from './controller.js';
 
 const router = Router();
 
@@ -117,6 +116,16 @@ router.get('/batches', (req, res, next) => {
   }
 });
 
-router.get('/abc-summary', handleGetAbcSummary);
+router.get('/abc-summary', (req, res, next) => {
+  try {
+    if (Object.keys(req.query).some((key) => key !== 'zoneId')) {
+      return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Unsupported ABC summary query parameter' });
+    }
+    res.status(200).json(getAbcSummary(req.query));
+  } catch (err) {
+    if (err?.status === 400 && err.code === 'VALIDATION_ERROR') return next(err);
+    next(new Error('Unable to summarize inventory'));
+  }
+});
 
 export default router;

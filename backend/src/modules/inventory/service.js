@@ -1,5 +1,5 @@
 import { getDb, nextId, appendAudit } from '../../db/store.js';
-import { calculateStockValue, enrichSku } from './enrichment.js';
+import { calculateAvailable, calculateStockValue, classifyStock, enrichSku } from './enrichment.js';
 import { calculateDaysUntilExpiry } from './alerts.js';
 import { validateSkuPayload, validateStockAdjustment } from './validators.js';
 
@@ -264,15 +264,59 @@ export function listBatches(query = {}) {
   });
 }
 
-export function getAbcSummary() {
-  const enriched = listSkus();
-  return ['A', 'B', 'C'].map((cls) => {
-    const group = enriched.filter((s) => s.abcClass === cls);
-    return {
-      abcClass: cls,
-      skuCount: group.length,
-      totalUnits: group.reduce((sum, s) => sum + s.onHand, 0),
-      totalValue: group.reduce((sum, s) => sum + s.stockValue, 0)
-    };
-  });
+function summaryUnits(value) {
+  const units = typeof value === 'string' ? Number(value) : value;
+  return Number.isFinite(units) && units > 0 ? units : 0;
+}
+
+function emptySummary(abcClass) {
+  return {
+    abcClass, skuCount: 0, totalUnits: 0, totalAvailable: 0, totalReserved: 0,
+    totalValue: 0, lowStockCount: 0, criticalStockCount: 0
+  };
+}
+
+function percentage(part, total) {
+  return total ? Number(((part / total) * 100).toFixed(2)) : 0;
+}
+
+export function getAbcSummary(query = {}) {
+  const zoneId = queryText(query, 'zoneId').toUpperCase();
+  const { skus, zones } = getDb();
+  if (zoneId && !zones.some((zone) => zone.id === zoneId)) {
+    throw inventoryError(400, 'VALIDATION_ERROR', 'Unknown zoneId');
+  }
+
+  const groups = new Map(['A', 'B', 'C'].map((key) => [key, emptySummary(key)]));
+  const unclassified = emptySummary('Unclassified');
+  let inventoryValue = 0;
+  let skuCount = 0;
+  for (const sku of skus) {
+    if (zoneId && sku.zoneId !== zoneId) continue;
+    const key = typeof sku.abcClass === 'string' ? sku.abcClass.trim().toUpperCase() : '';
+    const group = groups.get(key) ?? unclassified;
+    const onHand = summaryUnits(sku.onHand);
+    const reserved = summaryUnits(sku.reserved);
+    const value = calculateStockValue(onHand, sku.unitCost);
+    const status = classifyStock(onHand, sku.reorderPoint, sku.daysSinceLastMove);
+
+    group.skuCount++;
+    group.totalUnits += onHand;
+    group.totalReserved += reserved;
+    group.totalAvailable += calculateAvailable(onHand, reserved);
+    group.totalValue += value;
+    if (status === 'low') group.lowStockCount++;
+    if (status === 'critical') group.criticalStockCount++;
+    inventoryValue += value;
+    skuCount++;
+  }
+
+  const rows = [...groups.values()];
+  if (unclassified.skuCount) rows.push(unclassified);
+  return rows.map((row) => ({
+    ...row,
+    valuePercentage: percentage(row.totalValue, inventoryValue),
+    skuPercentage: percentage(row.skuCount, skuCount),
+    averageValuePerSku: row.skuCount ? Number((row.totalValue / row.skuCount).toFixed(2)) : 0
+  }));
 }
