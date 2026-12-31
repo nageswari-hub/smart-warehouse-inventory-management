@@ -50,7 +50,9 @@ export function getExecutiveSummary() {
 
 export function getKpiTrends(days = 14) {
   const db = getDb();
-  const safeDays = Math.max(3, Math.min(Number(days) || 14, db.kpiHistory.length));
+  const parsed = Number(days);
+  const requested = Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 14;
+  const safeDays = Math.min(requested, 30, db.kpiHistory.length);
   return db.kpiHistory.slice(-safeDays);
 }
 
