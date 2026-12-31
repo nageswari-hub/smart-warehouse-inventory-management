@@ -80,6 +80,31 @@ export default function OutboundDashboard() {
     }
   };
 
+  const handleExportOrdersCsv = () => {
+    if (orders.length === 0) {
+      setError('No sales orders to export.');
+      return;
+    }
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = ['Order ID', 'Customer', 'Items', 'Status', 'Created Date'];
+    const rows = orders.map((o) => [
+      o.id,
+      o.customer,
+      `${o.skuId} x ${o.qty}`,
+      o.status,
+      o.createdAt || o.slaCutoff || ''
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `outbound-orders-${dateStr}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleDispatchStatus = async (id, status) => {
     if (!status) return;
     const confirmed = window.confirm(`Update dispatch ${id} status to "${status.replace(/_/g, ' ')}"?`);
@@ -210,9 +235,14 @@ export default function OutboundDashboard() {
             <h3 className="card-title">Sales Order Fulfillment Pipeline</h3>
             <p className="card-sub">Advance orders from Pending → Picking → Packing → Ready to Ship → Shipped</p>
           </div>
-          <button className="btn btn-primary btn-sm" onClick={() => setShowCreate((v) => !v)}>
-            <Plus size={14} /> {showCreate ? 'Cancel' : 'New Order'}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-sm" disabled={orders.length === 0} onClick={handleExportOrdersCsv}>
+              Export CSV
+            </button>
+            <button className="btn btn-primary btn-sm" onClick={() => setShowCreate((v) => !v)}>
+              <Plus size={14} /> {showCreate ? 'Cancel' : 'New Order'}
+            </button>
+          </div>
         </div>
 
         {showCreate && (
