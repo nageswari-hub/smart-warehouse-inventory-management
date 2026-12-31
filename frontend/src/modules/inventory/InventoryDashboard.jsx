@@ -1,256 +1,190 @@
-import React, { useEffect, useState } from 'react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-import { Boxes, AlertCircle, PackageMinus, Plus, Minus, Layers } from 'lucide-react';
-import { KpiCard, StatusBadge } from '../../components/ui/UiPrimitives.jsx';
-import { inventoryApi } from './api.js';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Boxes, CalendarClock, CircleAlert, Layers, RefreshCw } from 'lucide-react';
+import { getSkus, getAlerts, getBatches, getAbcSummary } from './api.js';
 
-const EMPTY_SKU = {
-  name: '',
-  category: 'Packaging',
-  zoneId: 'Z-C',
-  bin: 'C-06-01',
-  onHand: 100,
-  reorderPoint: 30,
-  unitCost: 25,
-  abcClass: 'B'
-};
+const sections = [
+  {
+    key: 'skus', title: 'SKU inventory', icon: Boxes, tone: 'info', load: getSkus,
+    empty: 'No SKUs have been added to the inventory.',
+    summary: (items) => [
+      ['On hand', sum(items, 'onHand')],
+      ['Available', sum(items, 'available')],
+      ['Reserved', sum(items, 'reserved')]
+    ]
+  },
+  {
+    key: 'alerts', title: 'Stock alerts', icon: CircleAlert, tone: 'danger', load: getAlerts,
+    empty: 'No active inventory alerts.',
+    summary: (items) => [
+      ['Critical', count(items, 'severity', 'critical')],
+      ['Warning', count(items, 'severity', 'warning')],
+      ['Info', count(items, 'severity', 'info')]
+    ]
+  },
+  {
+    key: 'batches', title: 'Batch expiry tracking', icon: CalendarClock, tone: 'warning', load: getBatches,
+    empty: 'No batches are being tracked.',
+    summary: (items) => [
+      ['Expired', count(items, 'status', 'expired')],
+      ['Expiring soon', count(items, 'status', 'expiring_soon')],
+      ['Quarantined', count(items, 'status', 'quarantined')]
+    ]
+  },
+  {
+    key: 'abc', title: 'ABC classification', icon: Layers, tone: 'success', load: getAbcSummary,
+    empty: 'No inventory is available for classification.',
+    summary: (items) => items.map(({ abcClass, skuCount }) => [
+      abcClass === 'Unclassified' ? abcClass : 'Class ' + abcClass,
+      skuCount.toLocaleString() + (skuCount === 1 ? ' SKU' : ' SKUs')
+    ])
+  }
+];
 
-export default function InventoryDashboard() {
-  const [skus, setSkus] = useState([]);
-  const [alerts, setAlerts] = useState([]);
-  const [batches, setBatches] = useState([]);
-  const [abc, setAbc] = useState([]);
-  const [search, setSearch] = useState('');
-  const [abcFilter, setAbcFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState(EMPTY_SKU);
-  const [error, setError] = useState('');
+function sum(items, key) {
+  return items.reduce((total, item) => total + item[key], 0).toLocaleString();
+}
 
-  const loadData = async () => {
-    try {
-      setError('');
-      const [s, a, b, c] = await Promise.all([
-        inventoryApi.getSkus({ search, abcClass: abcFilter, status: statusFilter }),
-        inventoryApi.getAlerts(),
-        inventoryApi.getBatches(),
-        inventoryApi.getAbcSummary()
-      ]);
-      setSkus(s);
-      setAlerts(a);
-      setBatches(b);
-      setAbc(c);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+function count(items, key, value) {
+  return items.filter((item) => item[key] === value).length.toLocaleString();
+}
+
+function useInventory() {
+  const [results, setResults] = useState(() => Object.fromEntries(
+    sections.map(({ key }) => [key, { data: null, loading: true, error: null }])
+  ));
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const pending = useRef(new Map());
+
+  const refresh = useCallback((targets = sections) => {
+    // Each request settles independently so a slow section never blocks its siblings.
+    return Promise.allSettled(targets.map(async ({ key, load }) => {
+      if (pending.current.has(key)) return;
+      const controller = new AbortController();
+      pending.current.set(key, controller);
+      const update = (patch) => setResults((prev) => ({
+        ...prev, [key]: { ...prev[key], ...patch }
+      }));
+      update({ loading: true, error: null });
+      try {
+        const data = await load({}, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data)) throw new Error('Unexpected inventory response.');
+        update({ data, loading: false });
+        setLastUpdated(new Date());
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          update({ loading: false, error: error?.message || 'Could not load this section.' });
+        }
+      } finally {
+        if (pending.current.get(key) === controller) pending.current.delete(key);
+      }
+    }));
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, [search, abcFilter, statusFilter]);
+    // Skip the discarded effect during React Strict Mode's development remount.
+    let active = true;
+    queueMicrotask(() => {
+      if (active) refresh();
+    });
+    return () => {
+      active = false;
+      pending.current.forEach((controller) => controller.abort());
+      pending.current.clear();
+    };
+  }, [refresh]);
 
-  const handleAdjust = async (skuId, delta) => {
-    try {
-      await inventoryApi.adjustStock(skuId, delta, delta > 0 ? 'Quick restock' : 'Cycle count deduction');
-      loadData();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  return { results, lastUpdated, refresh };
+}
 
-  const handleCreateSku = async (e) => {
-    e.preventDefault();
-    try {
-      await inventoryApi.createSku(form);
-      setForm(EMPTY_SKU);
-      setShowAdd(false);
-      loadData();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+const row = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 };
 
-  const lowCount = alerts.filter((a) => a.type === 'low_stock').length;
-  const criticalCount = alerts.filter((a) => a.severity === 'critical').length;
-  const totalUnits = skus.reduce((s, x) => s + x.onHand, 0);
+function InventorySection({ section, result, retry }) {
+  const { key, title, icon: Icon, tone, summary, empty } = section;
+  const { data, loading, error } = result;
+  const hasRecords = data?.length && (key !== 'abc' || data.some((item) => item.skuCount > 0));
+  const heading = 'inventory-' + key;
 
   return (
-    <div>
-      {error && <div className="error-banner">{error}</div>}
-
-      <div className="kpi-grid">
-        <KpiCard title="Visible SKUs" value={skus.length} subtitle="Active catalog items" icon={Boxes} iconBg="#eff6ff" iconColor="#2563eb" />
-        <KpiCard title="Total On-Hand Units" value={totalUnits.toLocaleString()} subtitle="Filtered stock sum" icon={Layers} iconBg="#ecfdf5" iconColor="#059669" />
-        <KpiCard title="Low / Critical Stock Alerts" value={lowCount} subtitle={`${criticalCount} critical overall`} icon={AlertCircle} iconBg="#fef2f2" iconColor="#dc2626" />
-        <KpiCard title="Tracked Batches / Lots" value={batches.length} subtitle={`${batches.filter((b) => b.status !== 'active').length} require attention`} icon={PackageMinus} iconBg="#fffbeb" iconColor="#d97706" />
+    <section className="card" aria-labelledby={heading} aria-busy={loading}
+      style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+      <div className="card-header" style={{ flexWrap: 'wrap' }}>
+        <div style={row}>
+          <span className="kpi-icon" style={{ color: `var(--${tone})`, background: `var(--${tone}-bg)` }}>
+            <Icon size={18} aria-hidden="true" />
+          </span>
+          <h3 className="card-title" id={heading}>{title}</h3>
+        </div>
+        {data && <span className="badge badge-neutral">
+          {data.length.toLocaleString()} {data.length === 1 ? 'record' : 'records'}
+        </span>}
       </div>
 
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div className="card-header">
-          <div>
-            <h3 className="card-title">Real-Time SKU Inventory</h3>
-            <p className="card-sub">Search, filter by ABC class or health status, and adjust stock inline</p>
-          </div>
-          <button className="btn btn-primary btn-sm" onClick={() => setShowAdd((v) => !v)}>
-            <Plus size={14} /> {showAdd ? 'Cancel' : 'Add SKU'}
+      {error && (
+        <div className="error-banner" role="alert" style={{ ...row, justifyContent: 'space-between' }}>
+          <span>{error}{data && ' Showing previously loaded data.'}</span>
+          <button type="button" className="btn btn-sm" onClick={retry} aria-label={'Retry ' + title}>
+            Retry
           </button>
         </div>
-
-        {showAdd && (
-          <form className="form-grid" onSubmit={handleCreateSku}>
-            <input className="input" placeholder="SKU Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input className="input" placeholder="Category *" required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-            <select className="select" value={form.zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value })}>
-              <option value="Z-A">Zone A (Electronics)</option>
-              <option value="Z-B">Zone B (Cold Chain)</option>
-              <option value="Z-C">Zone C (Fast-Moving)</option>
-              <option value="Z-D">Zone D (Bulk)</option>
-              <option value="Z-E">Zone E (Returns)</option>
-            </select>
-            <input className="input" placeholder="Bin (e.g. C-06-01)" value={form.bin} onChange={(e) => setForm({ ...form, bin: e.target.value })} />
-            <input className="input" type="number" placeholder="On Hand" value={form.onHand} onChange={(e) => setForm({ ...form, onHand: Number(e.target.value) })} />
-            <input className="input" type="number" placeholder="Reorder Point" value={form.reorderPoint} onChange={(e) => setForm({ ...form, reorderPoint: Number(e.target.value) })} />
-            <input className="input" type="number" placeholder="Unit Cost ($)" value={form.unitCost} onChange={(e) => setForm({ ...form, unitCost: Number(e.target.value) })} />
-            <select className="select" value={form.abcClass} onChange={(e) => setForm({ ...form, abcClass: e.target.value })}>
-              <option value="A">Class A</option>
-              <option value="B">Class B</option>
-              <option value="C">Class C</option>
-            </select>
-            <button type="submit" className="btn btn-primary">Save SKU</button>
-          </form>
-        )}
-
-        <div className="toolbar">
-          <input className="input" placeholder="Search SKU, name, category, bin..." style={{ minWidth: 240 }} value={search} onChange={(e) => setSearch(e.target.value)} />
-          <select className="select" value={abcFilter} onChange={(e) => setAbcFilter(e.target.value)}>
-            <option value="">All ABC Classes</option>
-            <option value="A">Class A (High Value)</option>
-            <option value="B">Class B (Medium)</option>
-            <option value="C">Class C (Low)</option>
-          </select>
-          <select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="">All Stock Statuses</option>
-            <option value="critical">Critical</option>
-            <option value="low">Low Stock</option>
-            <option value="healthy">Healthy</option>
-            <option value="dead">Dead Stock (60d+)</option>
-          </select>
+      )}
+      {loading && !data && (
+        <div aria-hidden="true" style={{ display: 'grid', gap: 12, paddingBlock: 10 }}>
+          <div className="progress-bar" style={{ width: '85%' }} />
+          <div className="progress-bar" style={{ width: '55%' }} />
         </div>
+      )}
+      {data && (hasRecords ? (
+        <dl style={{ ...row, gap: '12px 24px', borderTop: '1px solid var(--border)', paddingTop: 14, margin: 0 }}>
+          {summary(data).map(([label, value]) => (
+            <div key={label} style={{ flex: '1 1 90px' }}>
+              <dt className="card-sub">{label}</dt>
+              <dd style={{ margin: '5px 0 0', fontSize: 17, fontWeight: 600 }}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : <div className="empty-state">{empty}</div>)}
+    </section>
+  );
+}
 
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>SKU</th>
-                <th>Product</th>
-                <th>Zone / Bin</th>
-                <th>Class</th>
-                <th>On Hand</th>
-                <th>Available</th>
-                <th>Reorder Pt</th>
-                <th>Days Supply</th>
-                <th>Status</th>
-                <th>Quick Adjust</th>
-              </tr>
-            </thead>
-            <tbody>
-              {skus.map((s) => (
-                <tr key={s.id}>
-                  <td><strong>{s.id}</strong></td>
-                  <td>
-                    <div style={{ fontWeight: 500, color: '#0f172a' }}>{s.name}</div>
-                    <div style={{ fontSize: 11.5, color: '#64748b' }}>{s.category} • ${s.unitCost}/unit</div>
-                  </td>
-                  <td>{s.zoneId} / <code>{s.bin}</code></td>
-                  <td><span className="badge badge-info">{s.abcClass}</span></td>
-                  <td><strong>{s.onHand}</strong></td>
-                  <td>{s.available}</td>
-                  <td>{s.reorderPoint}</td>
-                  <td>{s.daysOfSupply === 999 ? '—' : `${s.daysOfSupply}d`}</td>
-                  <td><StatusBadge status={s.status} /></td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 5 }}>
-                      <button className="btn btn-sm" title="Remove 10" onClick={() => handleAdjust(s.id, -10)}><Minus size={12} />10</button>
-                      <button className="btn btn-sm" title="Add 25" onClick={() => handleAdjust(s.id, 25)}><Plus size={12} />25</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {skus.length === 0 && (
-                <tr><td colSpan={10} className="empty-state">No SKUs match the current filter.</td></tr>
-              )}
-            </tbody>
-          </table>
+export default function InventoryDashboard() {
+  const { results, lastUpdated, refresh } = useInventory();
+  const busy = Object.values(results).some((result) => result.loading);
+  const failed = sections.filter(({ key }) => results[key].error);
+
+  return (
+    <section aria-labelledby="inventory-overview">
+      <header className="card-header" style={{ flexWrap: 'wrap', marginBottom: 20 }}>
+        <div>
+          <h2 id="inventory-overview" style={{ margin: 0, fontSize: 20 }}>Inventory overview</h2>
+          <p className="card-sub" style={{ marginTop: 5 }}>
+            Review stock availability, replenishment alerts and lot expiry across all zones.
+          </p>
         </div>
+        <div style={row}>
+          <span className="card-sub" role="status">
+            {busy ? (lastUpdated ? 'Refreshing inventory…' : 'Loading inventory…') : (
+              <>
+                {failed.length > 0 && `${failed.length} of ${sections.length} sections failed. `}
+                {lastUpdated && <>Last updated <time dateTime={lastUpdated.toISOString()}>
+                  {lastUpdated.toLocaleTimeString()}
+                </time></>}
+              </>
+            )}
+          </span>
+          <button type="button" className="btn btn-primary" disabled={busy}
+            onClick={() => refresh()} style={busy ? { opacity: 0.75, cursor: 'wait' } : undefined}>
+            <RefreshCw size={15} aria-hidden="true" /> {busy ? 'Refreshing…' : 'Refresh inventory'}
+          </button>
+        </div>
+      </header>
+      <div className="grid-equal">
+        {sections.map((section) => (
+          <InventorySection key={section.key} section={section} result={results[section.key]}
+            retry={() => refresh([section])} />
+        ))}
       </div>
-
-      <div className="grid-2">
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">Reorder, Dead Stock &amp; Expiry Alerts</h3>
-              <p className="card-sub">Sorted by severity across SKUs and batch lots</p>
-            </div>
-          </div>
-          <div className="alert-list">
-            {alerts.map((a) => (
-              <div key={a.id} className={`alert-item ${a.severity}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <div className="alert-title">{a.title}</div>
-                  <StatusBadge status={a.severity} />
-                </div>
-                <div className="alert-msg">{a.message}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="card">
-            <div className="card-header">
-              <div>
-                <h3 className="card-title">ABC Inventory Value Breakdown</h3>
-                <p className="card-sub">Stock value ($) by classification tier</p>
-              </div>
-            </div>
-            <div style={{ width: '100%', height: 210 }}>
-              <ResponsiveContainer>
-                <BarChart data={abc}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="abcClass" fontSize={12} stroke="#64748b" />
-                  <YAxis fontSize={12} stroke="#64748b" />
-                  <Tooltip formatter={(v) => `$${Number(v).toLocaleString()}`} />
-                  <Bar dataKey="totalValue" name="Stock Value ($)" fill="#2563eb" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Batch / Lot Expiry Tracker</h3>
-            </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>Lot</th><th>SKU</th><th>Qty</th><th>Expiry</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                  {batches.map((b) => (
-                    <tr key={b.id}>
-                      <td><strong>{b.id}</strong></td>
-                      <td>{b.skuId}</td>
-                      <td>{b.quantity}</td>
-                      <td>{b.expiryDate}</td>
-                      <td><StatusBadge status={b.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }
