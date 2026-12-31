@@ -1,4 +1,5 @@
 import { getDb, appendAudit } from '../../db/store.js';
+import { buildExecutiveCsv } from './export.js';
 import {
   calcUtilizationPct,
   calcInventoryValue,
@@ -85,21 +86,6 @@ export function getRecentActivity(limit = 15, moduleName = '') {
 
 export function generateExecutiveCsv() {
   const { kpis } = getExecutiveSummary();
-  const rows = [
-    ['Metric', 'Value'],
-    ['Total Inventory Value ($)', kpis.totalInventoryValue],
-    ['Total On-Hand Units', kpis.totalOnHandUnits],
-    ['Total Reserved Units', kpis.totalReservedUnits],
-    ['Warehouse Utilization (%)', kpis.utilizationPct],
-    ['Order Fill Rate (%)', kpis.fillRatePct],
-    ['On-Time Shipping (%)', kpis.onTimeShipPct],
-    ['Inventory Accuracy (%)', kpis.inventoryAccuracyPct],
-    ['Low Stock SKUs', kpis.lowStockCount],
-    ['Dead Stock SKUs (60d+)', kpis.deadStockCount],
-    ['Open Purchase Orders', kpis.openPOs],
-    ['Active Sales Orders', kpis.activeOrders],
-    ['Order Exceptions', kpis.exceptionOrders]
-  ];
   appendAudit('executive', 'REPORT_EXPORT', 'Executive KPI summary exported as CSV');
-  return rows.map((r) => r.join(',')).join('\n');
+  return buildExecutiveCsv(kpis);
 }
