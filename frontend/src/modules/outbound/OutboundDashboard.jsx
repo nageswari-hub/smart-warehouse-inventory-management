@@ -105,6 +105,31 @@ export default function OutboundDashboard() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportDispatchesCsv = () => {
+    if (filteredDispatches.length === 0) {
+      setError('No dispatches to export.');
+      return;
+    }
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = ['Dispatch ID', 'Order ID', 'Destination', 'Status', 'Created Date'];
+    const rows = filteredDispatches.map((d) => [
+      d.id,
+      d.orderId,
+      d.dockDoor || d.carrier || '',
+      d.status,
+      d.scheduledAt || ''
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `outbound-dispatches-${dateStr}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleDispatchStatus = async (id, status) => {
     if (!status) return;
     const confirmed = window.confirm(`Update dispatch ${id} status to "${status.replace(/_/g, ' ')}"?`);
@@ -377,6 +402,14 @@ export default function OutboundDashboard() {
               <h3 className="card-title">Carrier Dispatch Queue</h3>
               <p className="card-sub">Staged trailers, tracking numbers, and delivery updates</p>
             </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={filteredDispatches.length === 0}
+              onClick={handleExportDispatchesCsv}
+            >
+              Export CSV
+            </button>
           </div>
           <div className="toolbar" style={{ flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
