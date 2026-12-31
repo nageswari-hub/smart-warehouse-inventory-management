@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { getDb } from '../../db/store.js';
-import { adjustStock, createSku, listSkus } from './service.js';
+import { adjustStock, createSku, listBatches, listSkus } from './service.js';
 import { generateInventoryAlerts } from './alerts.js';
-import { handleListBatches, handleGetAbcSummary } from './controller.js';
+import { handleGetAbcSummary } from './controller.js';
 
 const router = Router();
 
@@ -101,7 +101,22 @@ router.get('/alerts', (req, res, next) => {
   }
 });
 
-router.get('/batches', handleListBatches);
+const batchQueryKeys = new Set(['search', 'status', 'skuId', 'zoneId', 'sortBy', 'sortOrder']);
+
+router.get('/batches', (req, res, next) => {
+  try {
+    if (Object.keys(req.query).some((key) => !batchQueryKeys.has(key))) {
+      return next({ status: 400, code: 'VALIDATION_ERROR', message: 'Unsupported batch query parameter' });
+    }
+    const items = listBatches(req.query);
+    res.set('X-Total-Count', String(items.length));
+    res.status(200).json(items);
+  } catch (err) {
+    if (err?.status === 400 && err.code === 'VALIDATION_ERROR') return next(err);
+    next(new Error('Unable to list inventory batches'));
+  }
+});
+
 router.get('/abc-summary', handleGetAbcSummary);
 
 export default router;
