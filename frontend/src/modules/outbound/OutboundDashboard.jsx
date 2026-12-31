@@ -28,6 +28,7 @@ export default function OutboundDashboard() {
   const [selectedDispatch, setSelectedDispatch] = useState(null);
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
+  const [sectionErrors, setSectionErrors] = useState({ summary: '', orders: '', dispatches: '' });
   const [successMessage, setSuccessMessage] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
@@ -40,16 +41,19 @@ export default function OutboundDashboard() {
     setRefreshing(true);
     try {
       setError('');
-      const [s, o, d] = await Promise.all([
+      const [sRes, oRes, dRes] = await Promise.allSettled([
         outboundApi.getSummary(),
         outboundApi.getOrders({ status: statusFilter, priority: priorityFilter, search }),
         outboundApi.getDispatches()
       ]);
-      setSummary(s);
-      setOrders(o);
-      setDispatches(d);
-    } catch (err) {
-      setError(err.message);
+      const nextErrors = { summary: '', orders: '', dispatches: '' };
+      if (sRes.status === 'fulfilled') setSummary(sRes.value);
+      else nextErrors.summary = sRes.reason?.message || 'Failed to load KPI summary.';
+      if (oRes.status === 'fulfilled') setOrders(oRes.value);
+      else nextErrors.orders = oRes.reason?.message || 'Failed to load sales orders.';
+      if (dRes.status === 'fulfilled') setDispatches(dRes.value);
+      else nextErrors.dispatches = dRes.reason?.message || 'Failed to load dispatches.';
+      setSectionErrors(nextErrors);
     } finally {
       setRefreshing(false);
     }
@@ -236,6 +240,21 @@ export default function OutboundDashboard() {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+      {(sectionErrors.summary || sectionErrors.orders || sectionErrors.dispatches) && (
+        <div
+          className="error-banner"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
+        >
+          <div>
+            {sectionErrors.summary && <div>KPI Error: {sectionErrors.summary}</div>}
+            {sectionErrors.orders && <div>Orders Error: {sectionErrors.orders}</div>}
+            {sectionErrors.dispatches && <div>Dispatches Error: {sectionErrors.dispatches}</div>}
+          </div>
+          <button type="button" className="btn btn-sm" disabled={refreshing} onClick={loadData}>
+            Retry
+          </button>
+        </div>
+      )}
       {successMessage && (
         <div
           role="status"
