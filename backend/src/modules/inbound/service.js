@@ -4,28 +4,41 @@ const ALLOWED_STATUSES = ['scheduled', 'arrived', 'receiving', 'qc_pending', 'co
 
 export function getInboundSummary() {
   const db = getDb();
-  const pos = db.purchaseOrders;
+  const pos = Array.isArray(db?.purchaseOrders) ? db.purchaseOrders : [];
+
   const openPOs = pos.filter((p) => p.status !== 'completed').length;
-  const arriving = pos.filter((p) => ['scheduled', 'arrived'].includes(p.status)).length;
-  const receiving = pos.filter((p) => p.status === 'receiving').length;
+  const arrivingCount = pos.filter((p) => p.status === 'arrived').length;
   const qcPending = pos.filter((p) => p.status === 'qc_pending').length;
-  const totalExpected = pos.reduce((sum, p) => sum + p.expectedQty, 0);
-  const totalReceived = pos.reduce((sum, p) => sum + p.receivedQty, 0);
-  const pendingPutAway = db.putAwayTasks.filter((t) => t.status !== 'completed').length;
-  const receivingAccuracy = totalExpected
-    ? Number(Math.min(100, (pos.filter((p) => p.status === 'completed').reduce((s, p) => s + p.receivedQty, 0) / Math.max(1, pos.filter((p) => p.status === 'completed').reduce((s, p) => s + p.expectedQty, 0))) * 100).toFixed(1))
-    : 100;
+
+  const totalExpected = pos.reduce((sum, p) => sum + (Number(p.expectedQty) || 0), 0);
+  const receivedUnits = pos.reduce((sum, p) => sum + (Number(p.receivedQty) || 0), 0);
+
+  const accuracy = totalExpected > 0
+    ? Number(Math.min(100, (receivedUnits / totalExpected) * 100).toFixed(1))
+    : 0;
+
+  const dockToStockDurations = pos
+    .map((p) => {
+      const start = p.arrivedAt ? Date.parse(p.arrivedAt) : NaN;
+      const end = p.completedAt || p.stockedAt ? Date.parse(p.completedAt || p.stockedAt) : NaN;
+      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+        return (end - start) / (1000 * 60 * 60);
+      }
+      return null;
+    })
+    .filter((hours) => hours !== null);
+
+  const avgDockToStock = dockToStockDurations.length > 0
+    ? Number((dockToStockDurations.reduce((sum, h) => sum + h, 0) / dockToStockDurations.length).toFixed(1))
+    : null;
 
   return {
     openPOs,
-    arriving,
-    receiving,
+    arrivingCount,
     qcPending,
-    totalExpected,
-    totalReceived,
-    pendingPutAway,
-    receivingAccuracy,
-    avgDockToStockHours: 3.4
+    receivedUnits,
+    accuracy,
+    avgDockToStock
   };
 }
 
