@@ -65,23 +65,27 @@ export function listPurchaseOrders({ status = '', search = '' } = {}) {
 
 export function createPurchaseOrder(payload) {
   const db = getDb();
-  if (!payload?.supplier || !payload?.skuId || !payload?.expectedQty) {
-    const err = new Error('supplier, skuId, and expectedQty are required');
+  const supplier = typeof payload?.supplier === 'string' ? payload.supplier.trim() : '';
+  const skuId = typeof payload?.skuId === 'string' ? payload.skuId.trim() : '';
+  const expectedQty = Number(payload?.expectedQty);
+
+  if (!supplier || !skuId || !Number.isFinite(expectedQty) || expectedQty <= 0) {
+    const err = new Error('Valid supplier, skuId, and positive expectedQty are required');
     err.status = 400;
     err.code = 'VALIDATION_ERROR';
     throw err;
   }
-  const sku = db.skus.find((s) => s.id === payload.skuId);
+  const sku = db.skus.find((s) => s.id === skuId);
   const po = {
     id: nextId('PO'),
-    supplier: String(payload.supplier).trim(),
+    supplier,
     dockDoor: payload.dockDoor || 'DOCK-1',
     eta: payload.eta || new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
     status: 'scheduled',
-    expectedQty: Math.max(1, Number(payload.expectedQty)),
+    expectedQty,
     receivedQty: 0,
     qcStatus: 'pending',
-    skuId: payload.skuId,
+    skuId,
     unitCost: sku?.unitCost ?? Number(payload.unitCost || 0),
     createdAt: new Date().toISOString().slice(0, 10)
   };
