@@ -6,30 +6,50 @@ import {
   generateExecutiveCsv
 } from './service.js';
 
-export function handleGetSummary(_req, res) {
-  const payload = getExecutiveSummary();
-  res.status(200).json(payload);
-}
-
-export function handleGetTrends(req, res) {
-  res.json(getKpiTrends(req.query.days));
-}
-
-export function handleGetZones(req, res) {
-  let zones = getZoneMetrics();
-  if (req.query.sortBy === 'utilization') {
-    zones = [...zones].sort((a, b) => b.utilizationPct - a.utilizationPct);
+export function handleGetSummary(_req, res, next) {
+  try {
+    res.status(200).json(getExecutiveSummary());
+  } catch (err) {
+    next(err);
   }
-  res.status(200).json(zones);
 }
 
-export function handleGetActivity(req, res) {
-  res.json(getRecentActivity(req.query.limit));
+export function handleGetTrends(req, res, next) {
+  try {
+    res.status(200).json(getKpiTrends(req.query.days));
+  } catch (err) {
+    next(err);
+  }
 }
 
-export function handleExportCsv(_req, res) {
-  const csv = generateExecutiveCsv();
-  res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', 'attachment; filename="executive-warehouse-summary.csv"');
-  res.send(csv);
+export function handleGetZones(req, res, next) {
+  try {
+    let zones = getZoneMetrics();
+    if (req.query.sortBy === 'utilization') {
+      zones = [...zones].sort((a, b) => b.utilizationPct - a.utilizationPct);
+    }
+    res.status(200).json(zones);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function handleGetActivity(req, res, next) {
+  try {
+    const { limit, module } = req.query;
+    res.status(200).json(getRecentActivity(limit, module));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function handleExportCsv(_req, res, next) {
+  try {
+    const csv = generateExecutiveCsv();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="executive-warehouse-summary.csv"');
+    res.status(200).send(csv);
+  } catch (err) {
+    next(err);
+  }
 }
