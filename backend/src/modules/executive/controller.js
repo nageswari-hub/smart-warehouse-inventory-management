@@ -24,7 +24,8 @@ export function handleGetZones(req, res) {
 }
 
 export function handleGetActivity(req, res) {
-  res.json(getRecentActivity(req.query.limit));
+  const { limit, module } = req.query;
+  res.status(200).json(getRecentActivity(limit, module));
 }
 
 export function handleExportCsv(_req, res) {
