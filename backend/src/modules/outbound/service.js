@@ -2,7 +2,7 @@ import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validateSalesOrderInput } from './validators.js';
 import { reserveStockForOrder } from './reservation.js';
 import { generateDispatchForOrder } from './dispatch.js';
-import { validateOrderTransition } from './picking.js';
+import { validateOrderTransition, isValidDispatchStatus } from './picking.js';
 
 export function getOutboundSummary() {
   const db = getDb();
@@ -151,14 +151,15 @@ export function updateDispatchStatus(dispatchId, { status } = {}) {
     err.code = 'DISPATCH_NOT_FOUND';
     throw err;
   }
-  if (!['staged', 'in_transit', 'delivered'].includes(status)) {
+  if (!isValidDispatchStatus(status)) {
     const err = new Error(`Invalid dispatch status: ${status}`);
     err.status = 400;
     err.code = 'INVALID_STATUS';
     throw err;
   }
+  const prevStatus = dispatch.status;
   dispatch.status = status;
   saveDb(db);
-  appendAudit('outbound', 'DISPATCH_UPDATED', `${dispatch.id} marked ${status}`);
+  appendAudit('outbound', 'DISPATCH_UPDATED', `${dispatch.id} moved ${prevStatus} -> ${status}`);
   return dispatch;
 }
