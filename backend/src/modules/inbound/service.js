@@ -1,4 +1,5 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+import { validatePoTransition } from './dock.js';
 
 const ALLOWED_STATUSES = ['scheduled', 'arrived', 'receiving', 'qc_pending', 'completed'];
 
@@ -116,11 +117,11 @@ export function updatePurchaseOrderStatus(poId, { status, qcStatus } = {}) {
     throw err;
   }
   if (status) {
-    if (!ALLOWED_STATUSES.includes(status)) {
-      const err = new Error(`Invalid PO status: ${status}`);
-      err.status = 400;
-      err.code = 'INVALID_STATUS';
-      throw err;
+    if (status !== po.status) {
+      const effectiveQcStatus = qcStatus || po.qcStatus;
+      validatePoTransition(po.status, status, {
+        qcPassed: effectiveQcStatus === 'passed'
+      });
     }
     po.status = status;
   }
