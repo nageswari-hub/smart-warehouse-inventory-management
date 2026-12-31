@@ -20,9 +20,11 @@ export default function InboundDashboard() {
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ supplier: '', skuId: 'SKU-1002', expectedQty: 150, dockDoor: 'DOCK-2' });
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     try {
+      setLoading(true);
       setError('');
       const [s, p, t] = await Promise.all([
         inboundApi.getSummary(),
@@ -34,6 +36,8 @@ export default function InboundDashboard() {
       setTasks(t);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -85,7 +89,16 @@ export default function InboundDashboard() {
     }
   };
 
-  if (!summary) return <div className="empty-state">Loading inbound operations...</div>;
+  if (error && !summary) {
+    return (
+      <div className="error-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Failed to load inbound operations: {error}</span>
+        <button className="btn btn-sm" onClick={loadData}>Retry</button>
+      </div>
+    );
+  }
+  if (loading && !summary) return <div className="empty-state">Loading inbound operations...</div>;
+  if (!summary) return <div className="empty-state">No inbound data available.</div>;
 
   const statusChartData = ['scheduled', 'arrived', 'receiving', 'qc_pending', 'completed'].map((st) => ({
     status: st.replace('_', ' '),
@@ -94,7 +107,12 @@ export default function InboundDashboard() {
 
   return (
     <div>
-      {error && <div className="error-banner">{error}</div>}
+      {error && (
+        <div className="error-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{error}</span>
+          <button className="btn btn-sm" onClick={() => setError('')}>Dismiss</button>
+        </div>
+      )}
 
       <div className="kpi-grid">
         <KpiCard title="Open Purchase Orders" value={summary.openPOs} subtitle={`${summary.arriving} arriving / scheduled`} icon={PackageCheck} iconBg="#eff6ff" iconColor="#2563eb" />
@@ -180,6 +198,9 @@ export default function InboundDashboard() {
                   </td>
                 </tr>
               ))}
+              {pos.length === 0 && (
+                <tr><td colSpan={7} className="empty-state">No purchase orders match the current filter.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
