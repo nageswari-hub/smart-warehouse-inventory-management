@@ -207,13 +207,13 @@ export default function OutboundDashboard() {
   const paginatedDispatches = filteredDispatches.slice((safeDispatchesPage - 1) * PAGE_SIZE, safeDispatchesPage * PAGE_SIZE);
 
   return (
-    <div>
-      <div className="card-header" style={{ marginBottom: 16 }}>
+    <div style={{ minWidth: 0, maxWidth: '100%', overflowX: 'hidden' }}>
+      <div className="card-header" style={{ marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h2 className="card-title" style={{ fontSize: 22 }}>Outbound Fulfillment</h2>
           <p className="card-sub">Manage sales orders, picking waves, and carrier dispatches</p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
             className="btn btn-sm"
@@ -358,7 +358,7 @@ export default function OutboundDashboard() {
               </button>
             ))}
           </div>
-          <input className="input" placeholder="Search order ID, customer, carrier, SKU..." style={{ minWidth: 240 }} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="input" placeholder="Search order ID, customer, carrier, SKU..." style={{ flex: '1 1 200px', maxWidth: 280 }} value={search} onChange={(e) => setSearch(e.target.value)} />
           {search && (
             <button type="button" className="btn btn-sm" onClick={() => setSearch('')}>
               Clear
@@ -381,7 +381,7 @@ export default function OutboundDashboard() {
           </select>
         </div>
 
-        <div className="table-wrap">
+        <div className="table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <table>
             <thead>
               <tr>
@@ -526,7 +526,7 @@ export default function OutboundDashboard() {
             <input
               className="input"
               placeholder="Search dispatch ID or order ID..."
-              style={{ minWidth: 220 }}
+              style={{ flex: '1 1 200px', maxWidth: 260 }}
               value={dispatchSearch}
               onChange={(e) => setDispatchSearch(e.target.value)}
             />
@@ -536,7 +536,7 @@ export default function OutboundDashboard() {
               </button>
             )}
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             <table>
               <thead>
                 <tr><th>Dispatch</th><th>Order</th><th>Carrier</th><th>Tracking</th><th>Door</th><th>Status</th><th>Action</th></tr>
