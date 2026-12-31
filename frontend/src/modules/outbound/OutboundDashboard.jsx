@@ -4,6 +4,8 @@ import { Truck, Clock, AlertTriangle, Package, Plus, ArrowRight } from 'lucide-r
 import { KpiCard, StatusBadge } from '../../components/ui/UiPrimitives.jsx';
 import { outboundApi } from './api.js';
 
+const PAGE_SIZE = 10;
+
 const NEXT_ORDER_STATUS = {
   pending: 'picking',
   picking: 'packing',
@@ -27,6 +29,8 @@ export default function OutboundDashboard() {
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [dispatchesPage, setDispatchesPage] = useState(1);
 
   const loadData = async () => {
     try {
@@ -45,8 +49,13 @@ export default function OutboundDashboard() {
   };
 
   useEffect(() => {
+    setOrdersPage(1);
     loadData();
   }, [statusFilter, priorityFilter, search]);
+
+  useEffect(() => {
+    setDispatchesPage(1);
+  }, [dispatchStatusFilter, dispatchSearch]);
 
   const handleCreateOrder = async (e) => {
     e.preventDefault();
@@ -107,6 +116,14 @@ export default function OutboundDashboard() {
     }
     return true;
   });
+
+  const ordersTotalPages = Math.max(1, Math.ceil(orders.length / PAGE_SIZE));
+  const safeOrdersPage = Math.min(ordersPage, ordersTotalPages);
+  const paginatedOrders = orders.slice((safeOrdersPage - 1) * PAGE_SIZE, safeOrdersPage * PAGE_SIZE);
+
+  const dispatchesTotalPages = Math.max(1, Math.ceil(filteredDispatches.length / PAGE_SIZE));
+  const safeDispatchesPage = Math.min(dispatchesPage, dispatchesTotalPages);
+  const paginatedDispatches = filteredDispatches.slice((safeDispatchesPage - 1) * PAGE_SIZE, safeDispatchesPage * PAGE_SIZE);
 
   return (
     <div>
@@ -270,12 +287,12 @@ export default function OutboundDashboard() {
               </tr>
             </thead>
             <tbody>
-              {orders.length === 0 ? (
+              {paginatedOrders.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="empty-state">No sales orders found.</td>
                 </tr>
               ) : (
-                orders.map((o) => (
+                paginatedOrders.map((o) => (
                   <tr key={o.id}>
                     <td><strong>{o.id}</strong></td>
                     <td>
@@ -307,6 +324,17 @@ export default function OutboundDashboard() {
               )}
             </tbody>
           </table>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, fontSize: 13 }}>
+          <span style={{ color: '#64748b' }}>Page {safeOrdersPage} of {ordersTotalPages}</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-sm" disabled={safeOrdersPage <= 1} onClick={() => setOrdersPage((p) => Math.max(1, p - 1))}>
+              Previous
+            </button>
+            <button type="button" className="btn btn-sm" disabled={safeOrdersPage >= ordersTotalPages} onClick={() => setOrdersPage((p) => Math.min(ordersTotalPages, p + 1))}>
+              Next
+            </button>
+          </div>
         </div>
       </div>
       )}
@@ -357,12 +385,12 @@ export default function OutboundDashboard() {
                 <tr><th>Dispatch</th><th>Order</th><th>Carrier</th><th>Tracking</th><th>Door</th><th>Status</th><th>Action</th></tr>
               </thead>
               <tbody>
-                {filteredDispatches.length === 0 ? (
+                {paginatedDispatches.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="empty-state">No dispatches found.</td>
                   </tr>
                 ) : (
-                  filteredDispatches.map((d) => (
+                  paginatedDispatches.map((d) => (
                     <tr key={d.id}>
                       <td><strong>{d.id}</strong></td>
                       <td>{d.orderId}</td>
@@ -393,6 +421,17 @@ export default function OutboundDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, fontSize: 13 }}>
+            <span style={{ color: '#64748b' }}>Page {safeDispatchesPage} of {dispatchesTotalPages}</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn btn-sm" disabled={safeDispatchesPage <= 1} onClick={() => setDispatchesPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </button>
+              <button type="button" className="btn btn-sm" disabled={safeDispatchesPage >= dispatchesTotalPages} onClick={() => setDispatchesPage((p) => Math.min(dispatchesTotalPages, p + 1))}>
+                Next
+              </button>
+            </div>
           </div>
         </div>
 
