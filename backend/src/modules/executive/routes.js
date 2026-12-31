@@ -7,10 +7,12 @@ import {
   handleExportCsv
 } from './controller.js';
 
+import { validateTrendsQuery } from './validators.js';
+
 const router = Router();
 
 router.get('/summary', handleGetSummary);
-router.get('/trends', handleGetTrends);
+router.get('/trends', validateTrendsQuery, handleGetTrends);
 router.get('/zones', handleGetZones);
 router.get('/activity', handleGetActivity);
 router.get('/export', handleExportCsv);
