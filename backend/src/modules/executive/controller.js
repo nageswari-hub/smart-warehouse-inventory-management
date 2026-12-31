@@ -15,8 +15,12 @@ export function handleGetTrends(req, res) {
   res.json(getKpiTrends(req.query.days));
 }
 
-export function handleGetZones(_req, res) {
-  res.json(getZoneMetrics());
+export function handleGetZones(req, res) {
+  let zones = getZoneMetrics();
+  if (req.query.sortBy === 'utilization') {
+    zones = [...zones].sort((a, b) => b.utilizationPct - a.utilizationPct);
+  }
+  res.status(200).json(zones);
 }
 
 export function handleGetActivity(req, res) {
