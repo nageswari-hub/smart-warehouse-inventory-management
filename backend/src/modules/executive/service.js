@@ -60,13 +60,16 @@ export function getZoneMetrics() {
   const db = getDb();
   return db.zones.map((zone) => {
     const zoneSkus = db.skus.filter((s) => s.zoneId === zone.id);
-    const value = zoneSkus.reduce((sum, s) => sum + s.onHand * s.unitCost, 0);
-    const utilizationPct = zone.capacity ? Number(((zone.used / zone.capacity) * 100).toFixed(1)) : 0;
+    const stockValue = calcInventoryValue(zoneSkus);
+    const utilizationPct = calcUtilizationPct(zone.used, zone.capacity);
+    const isColdZone = zone.id === 'Z-B';
+    const tempWarning = isColdZone ? zone.tempC > 6 : zone.tempC > 26;
     return {
       ...zone,
       skuCount: zoneSkus.length,
-      stockValue: Math.round(value),
-      utilizationPct
+      stockValue,
+      utilizationPct,
+      tempWarning
     };
   });
 }
