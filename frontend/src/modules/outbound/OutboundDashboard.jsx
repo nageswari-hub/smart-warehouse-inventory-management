@@ -195,6 +195,11 @@ export default function OutboundDashboard() {
             ))}
           </div>
           <input className="input" placeholder="Search order ID, customer, carrier, SKU..." style={{ minWidth: 240 }} value={search} onChange={(e) => setSearch(e.target.value)} />
+          {search && (
+            <button type="button" className="btn btn-sm" onClick={() => setSearch('')}>
+              Clear
+            </button>
+          )}
           <select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">All Stages</option>
             <option value="pending">Pending</option>
