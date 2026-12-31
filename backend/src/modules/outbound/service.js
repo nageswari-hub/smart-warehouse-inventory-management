@@ -1,4 +1,5 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+import { validateSalesOrderInput } from './validators.js';
 
 const ALLOWED_STATUSES = ['pending', 'picking', 'packing', 'ready_to_ship', 'shipped', 'exception'];
 
@@ -57,14 +58,8 @@ export function listSalesOrders({ status = '', priority = '', search = '' } = {}
 
 export function createSalesOrder(payload) {
   const db = getDb();
-  if (!payload?.customer || !payload?.skuId || !payload?.qty) {
-    const err = new Error('customer, skuId, and qty are required');
-    err.status = 400;
-    err.code = 'VALIDATION_ERROR';
-    throw err;
-  }
-  const qty = Math.max(1, Number(payload.qty));
-  const sku = db.skus.find((s) => s.id === payload.skuId);
+  const { customer, skuId, qty, priority } = validateSalesOrderInput(payload);
+  const sku = db.skus.find((s) => s.id === skuId);
   const available = sku ? sku.onHand - sku.reserved : 0;
   const isShort = !sku || available < qty;
 
@@ -74,8 +69,8 @@ export function createSalesOrder(payload) {
 
   const order = {
     id: nextId('SO'),
-    customer: String(payload.customer).trim(),
-    priority: ['urgent', 'high', 'normal'].includes(payload.priority) ? payload.priority : 'normal',
+    customer,
+    priority,
     channel: payload.channel || 'B2B',
     status: isShort ? 'exception' : 'pending',
     carrier: payload.carrier || 'FedEx Ground',
@@ -83,7 +78,7 @@ export function createSalesOrder(payload) {
     itemsCount: qty,
     value: Math.round((sku?.unitCost || 50) * qty),
     picker: null,
-    skuId: payload.skuId,
+    skuId,
     qty,
     note: isShort ? `Short stock (${available} available, ${qty} needed)` : undefined
   };
