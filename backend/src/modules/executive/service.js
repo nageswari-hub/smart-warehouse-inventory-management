@@ -74,9 +74,13 @@ export function getZoneMetrics() {
   });
 }
 
-export function getRecentActivity(limit = 15) {
+export function getRecentActivity(limit = 15, moduleName = '') {
   const db = getDb();
-  return db.auditLogs.slice(0, Math.min(Number(limit) || 15, 50));
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 15, 50));
+  const filtered = moduleName
+    ? db.auditLogs.filter((entry) => entry.module === moduleName)
+    : db.auditLogs;
+  return filtered.slice(0, safeLimit);
 }
 
 export function generateExecutiveCsv() {
