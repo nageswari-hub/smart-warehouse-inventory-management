@@ -209,30 +209,36 @@ export default function OutboundDashboard() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
-                  <td><strong>{o.id}</strong></td>
-                  <td>
-                    <div style={{ fontWeight: 500, color: '#0f172a' }}>{o.customer}</div>
-                    <div style={{ fontSize: 11.5, color: '#64748b' }}>{o.channel} • ${o.value.toLocaleString()}</div>
-                  </td>
-                  <td>{o.skuId} × {o.qty}</td>
-                  <td><StatusBadge status={o.priority} /></td>
-                  <td>{o.carrier}</td>
-                  <td>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-                  <td>
-                    <StatusBadge status={o.status} />
-                    {o.note && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 3 }}>{o.note}</div>}
-                  </td>
-                  <td>
-                    {NEXT_ORDER_STATUS[o.status] && (
-                      <button className="btn btn-primary btn-sm" onClick={() => handleAdvance(o)}>
-                        {NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
-                      </button>
-                    )}
-                  </td>
+              {orders.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="empty-state">No sales orders found.</td>
                 </tr>
-              ))}
+              ) : (
+                orders.map((o) => (
+                  <tr key={o.id}>
+                    <td><strong>{o.id}</strong></td>
+                    <td>
+                      <div style={{ fontWeight: 500, color: '#0f172a' }}>{o.customer}</div>
+                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{o.channel} • ${o.value.toLocaleString()}</div>
+                    </td>
+                    <td>{o.skuId} × {o.qty}</td>
+                    <td><StatusBadge status={o.priority} /></td>
+                    <td>{o.carrier}</td>
+                    <td>{new Date(o.slaCutoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                    <td>
+                      <StatusBadge status={o.status} />
+                      {o.note && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 3 }}>{o.note}</div>}
+                    </td>
+                    <td>
+                      {NEXT_ORDER_STATUS[o.status] && (
+                        <button className="btn btn-primary btn-sm" onClick={() => handleAdvance(o)}>
+                          {NEXT_ORDER_STATUS[o.status].replace(/_/g, ' ')} <ArrowRight size={12} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
