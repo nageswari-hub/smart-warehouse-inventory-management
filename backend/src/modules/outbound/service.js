@@ -128,12 +128,18 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
   return { order, dispatch };
 }
 
-export function listDispatches() {
+export function listDispatches({ status = '', carrier = '' } = {}) {
   const db = getDb();
-  return db.dispatches.map((d) => {
+  let items = db.dispatches.map((d) => {
     const order = db.salesOrders.find((o) => o.id === d.orderId);
     return { ...d, customer: order?.customer || 'Unknown' };
   });
+  if (status) items = items.filter((d) => d.status === status);
+  if (carrier) {
+    const q = carrier.toLowerCase();
+    items = items.filter((d) => (d.carrier || '').toLowerCase() === q);
+  }
+  return items;
 }
 
 export function updateDispatchStatus(dispatchId, { status } = {}) {

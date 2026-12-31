@@ -34,8 +34,8 @@ router.patch('/orders/:id/status', (req, res, next) => {
   }
 });
 
-router.get('/dispatches', (_req, res) => {
-  res.json(listDispatches());
+router.get('/dispatches', (req, res) => {
+  res.json(listDispatches(req.query));
 });
 
 router.patch('/dispatches/:id/status', (req, res, next) => {
