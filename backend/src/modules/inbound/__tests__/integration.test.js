@@ -25,7 +25,7 @@ after(() => new Promise((resolve) => {
 }));
 
 describe('inbound API integration', () => {
-  it('completes PO create -> receive -> put-away complete lifecycle', async () => {
+  it('completes PO create -> arrived -> receive -> QC pass -> put-away complete', async () => {
     const createRes = await fetch(`${baseUrl}/purchase-orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -40,15 +40,29 @@ describe('inbound API integration', () => {
     const createdPo = await createRes.json();
     assert.equal(createdPo.status, 'scheduled');
 
+    const arriveRes = await fetch(`${baseUrl}/purchase-orders/${createdPo.id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'arrived' })
+    });
+    assert.equal(arriveRes.status, 200);
+
     const receiveRes = await fetch(`${baseUrl}/purchase-orders/${createdPo.id}/receive`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quantity: 20, assignee: 'QA Crew' })
+      body: JSON.stringify({ quantity: 40, assignee: 'QA Crew' })
     });
     assert.equal(receiveRes.status, 201);
     const received = await receiveRes.json();
-    assert.equal(received.purchaseOrder.receivedQty, 20);
+    assert.equal(received.purchaseOrder.receivedQty, 40);
     assert.equal(received.putAwayTask.status, 'pending');
+
+    const qcRes = await fetch(`${baseUrl}/purchase-orders/${createdPo.id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'completed', qcStatus: 'passed' })
+    });
+    assert.equal(qcRes.status, 200);
 
     const taskRes = await fetch(`${baseUrl}/putaway-tasks/${received.putAwayTask.id}`, {
       method: 'PATCH',
@@ -60,11 +74,14 @@ describe('inbound API integration', () => {
     assert.equal(updatedTask.status, 'completed');
   });
 
-  it('GET /summary returns inbound KPI rollup', async () => {
+  it('GET /summary returns inbound KPI rollup matching service contract', async () => {
     const res = await fetch(`${baseUrl}/summary`);
     assert.equal(res.status, 200);
     const summary = await res.json();
     assert.equal(typeof summary.openPOs, 'number');
-    assert.equal(typeof summary.avgDockToStockHours, 'number');
+    assert.equal(typeof summary.arrivingCount, 'number');
+    assert.equal(typeof summary.qcPending, 'number');
+    assert.equal(typeof summary.receivedUnits, 'number');
+    assert.equal(typeof summary.accuracy, 'number');
   });
 });
