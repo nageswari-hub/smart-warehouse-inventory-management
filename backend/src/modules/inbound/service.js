@@ -149,7 +149,14 @@ export function receivePurchaseOrder(poId, { quantity, assignee = 'Dock Crew A' 
     err.code = 'INVALID_QTY';
     throw err;
   }
-  po.receivedQty = Math.min(po.expectedQty, po.receivedQty + qty);
+  const remainingQty = Math.max(0, po.expectedQty - po.receivedQty);
+  if (qty > remainingQty) {
+    const err = new Error(`Receive quantity (${qty}) exceeds remaining ordered quantity (${remainingQty})`);
+    err.status = 400;
+    err.code = 'EXCEEDS_REMAINING_QTY';
+    throw err;
+  }
+  po.receivedQty = po.receivedQty + qty;
   po.status = po.receivedQty >= po.expectedQty ? 'qc_pending' : 'receiving';
 
   const sku = db.skus.find((s) => s.id === po.skuId);
