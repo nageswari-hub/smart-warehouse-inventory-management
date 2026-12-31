@@ -1,6 +1,7 @@
 import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validateSalesOrderInput } from './validators.js';
 import { reserveStockForOrder } from './reservation.js';
+import { generateDispatchForOrder } from './dispatch.js';
 
 const ALLOWED_STATUSES = ['pending', 'picking', 'packing', 'ready_to_ship', 'shipped', 'exception'];
 
@@ -121,18 +122,9 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
       sku.onHand = Math.max(0, sku.onHand - order.qty);
       sku.daysSinceLastMove = 0;
     }
-    const existing = db.dispatches.find((d) => d.orderId === order.id);
-    if (!existing) {
-      dispatch = {
-        id: nextId('DSP'),
-        orderId: order.id,
-        carrier: order.carrier,
-        trackingNo: `${order.carrier.slice(0, 2).toUpperCase()}-${Math.floor(10000000 + Math.random() * 89999999)}`,
-        dockDoor: 'OUT-1',
-        status: 'in_transit',
-        scheduledAt: new Date().toISOString()
-      };
-      db.dispatches.unshift(dispatch);
+    const result = generateDispatchForOrder({ db, order });
+    if (result.created) {
+      dispatch = result.dispatch;
     }
   }
 
