@@ -26,6 +26,7 @@ export default function OutboundDashboard() {
   const [selectedDispatch, setSelectedDispatch] = useState(null);
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const loadData = async () => {
     try {
@@ -71,8 +72,14 @@ export default function OutboundDashboard() {
   };
 
   const handleDispatchStatus = async (id, status) => {
+    if (!status) return;
+    const confirmed = window.confirm(`Update dispatch ${id} status to "${status.replace(/_/g, ' ')}"?`);
+    if (!confirmed) return;
     try {
+      setError('');
+      setSuccessMessage('');
       await outboundApi.updateDispatchStatus(id, status);
+      setSuccessMessage(`Dispatch ${id} updated to ${status.replace(/_/g, ' ')}.`);
       loadData();
     } catch (err) {
       setError(err.message);
@@ -127,6 +134,22 @@ export default function OutboundDashboard() {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+      {successMessage && (
+        <div
+          role="status"
+          style={{
+            marginBottom: 16,
+            padding: '10px 14px',
+            borderRadius: 8,
+            background: '#ecfdf5',
+            color: '#065f46',
+            border: '1px solid #a7f3d0',
+            fontSize: 13.5
+          }}
+        >
+          {successMessage}
+        </div>
+      )}
 
       <div className="kpi-grid">
         <KpiCard
@@ -352,12 +375,17 @@ export default function OutboundDashboard() {
                           <button type="button" className="btn btn-sm" onClick={() => setSelectedDispatch(d)}>
                             View Details
                           </button>
-                          {d.status === 'staged' && (
-                            <button className="btn btn-sm" onClick={() => handleDispatchStatus(d.id, 'in_transit')}>Dispatch</button>
-                          )}
-                          {d.status === 'in_transit' && (
-                            <button className="btn btn-primary btn-sm" onClick={() => handleDispatchStatus(d.id, 'delivered')}>Delivered</button>
-                          )}
+                          <select
+                            className="select"
+                            aria-label={`Update status for ${d.id}`}
+                            value={d.status}
+                            onChange={(e) => handleDispatchStatus(d.id, e.target.value)}
+                            style={{ padding: '4px 8px', fontSize: 12.5 }}
+                          >
+                            <option value="staged">Staged</option>
+                            <option value="in_transit">In Transit</option>
+                            <option value="delivered">Delivered</option>
+                          </select>
                         </div>
                       </td>
                     </tr>
