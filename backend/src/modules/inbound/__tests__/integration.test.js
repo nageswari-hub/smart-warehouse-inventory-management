@@ -1,12 +1,10 @@
-import { describe, it, before, after } from 'node:test';
+﻿import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import inboundRoutes from '../routes.js';
 import { resetDb } from '../../../db/store.js';
-
 let server;
 let baseUrl;
-
 before(() => new Promise((resolve) => {
   resetDb();
   const app = express();
@@ -18,12 +16,10 @@ before(() => new Promise((resolve) => {
     resolve();
   });
 }));
-
 after(() => new Promise((resolve) => {
   resetDb();
   server.close(resolve);
 }));
-
 describe('inbound API integration', () => {
   it('completes PO create -> arrived -> receive -> QC pass -> put-away complete', async () => {
     const createRes = await fetch(`${baseUrl}/purchase-orders`, {
@@ -39,14 +35,12 @@ describe('inbound API integration', () => {
     assert.equal(createRes.status, 201);
     const createdPo = await createRes.json();
     assert.equal(createdPo.status, 'scheduled');
-
     const arriveRes = await fetch(`${baseUrl}/purchase-orders/${createdPo.id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'arrived' })
     });
     assert.equal(arriveRes.status, 200);
-
     const receiveRes = await fetch(`${baseUrl}/purchase-orders/${createdPo.id}/receive`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -56,14 +50,12 @@ describe('inbound API integration', () => {
     const received = await receiveRes.json();
     assert.equal(received.purchaseOrder.receivedQty, 40);
     assert.equal(received.putAwayTask.status, 'pending');
-
     const qcRes = await fetch(`${baseUrl}/purchase-orders/${createdPo.id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'completed', qcStatus: 'passed' })
     });
     assert.equal(qcRes.status, 200);
-
     const taskRes = await fetch(`${baseUrl}/putaway-tasks/${received.putAwayTask.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -73,7 +65,6 @@ describe('inbound API integration', () => {
     const updatedTask = await taskRes.json();
     assert.equal(updatedTask.status, 'completed');
   });
-
   it('GET /summary returns inbound KPI rollup matching service contract', async () => {
     const res = await fetch(`${baseUrl}/summary`);
     assert.equal(res.status, 200);

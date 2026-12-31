@@ -1,7 +1,5 @@
-import { api } from '../../api/client.js';
-
+﻿import { api } from '../../api/client.js';
 const inventoryPath = '/inventory';
-
 function queryString(filters, keys) {
   const params = new URLSearchParams();
   for (const key of keys) {
@@ -12,7 +10,6 @@ function queryString(filters, keys) {
   }
   return params.size ? '?' + params.toString() : '';
 }
-
 async function request(send, signal) {
   signal?.throwIfAborted();
   try {
@@ -25,7 +22,6 @@ async function request(send, signal) {
     throw error;
   }
 }
-
 async function list(resource, filters, keys, { signal } = {}) {
   const path = inventoryPath + resource + queryString(filters, keys);
   const result = await request(() => api.get(path), signal);
@@ -33,24 +29,20 @@ async function list(resource, filters, keys, { signal } = {}) {
   signal?.throwIfAborted();
   return result;
 }
-
 function requireText(value, field) {
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error(field + ' must be a non-empty string');
   }
   return value.trim();
 }
-
 function numberField(value, field) {
   const number = typeof value === 'string' && value.trim() ? Number(value) : value;
   if (!Number.isFinite(number)) throw new Error(field + ' must be a finite number');
   return number;
 }
-
 export function getSkus(filters, options) {
   return list('/skus', filters, ['search', 'zoneId', 'abcClass', 'status', 'sortBy', 'sortOrder'], options);
 }
-
 export async function createSku(payload, { signal } = {}) {
   const body = {
     name: requireText(payload?.name, 'name'),
@@ -67,7 +59,6 @@ export async function createSku(payload, { signal } = {}) {
   }
   return request(() => api.post(inventoryPath + '/skus', body), signal);
 }
-
 export async function adjustStock(id, payload, options) {
   const skuId = requireText(id, 'SKU id');
   if (skuId === '.' || skuId === '..') throw new Error('Invalid SKU id');
@@ -81,17 +72,13 @@ export async function adjustStock(id, payload, options) {
   const path = inventoryPath + '/skus/' + encodeURIComponent(skuId) + '/adjust';
   return request(() => api.patch(path, body), legacy ? undefined : options?.signal);
 }
-
 export function getAlerts(filters, options) {
   return list('/alerts', filters, ['severity', 'type', 'skuId'], options);
 }
-
 export function getBatches(filters, options) {
   return list('/batches', filters, ['search', 'status', 'skuId', 'zoneId', 'sortBy', 'sortOrder'], options);
 }
-
 export function getAbcSummary(filters, options) {
   return list('/abc-summary', filters, ['zoneId'], options);
 }
-
 export const inventoryApi = { getSkus, createSku, adjustStock, getAlerts, getBatches, getAbcSummary };

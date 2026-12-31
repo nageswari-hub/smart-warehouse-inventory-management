@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
 import { adjustStock } from '../api.js';
-
 const styles = `
   .sku-table { min-width: 0; max-width: 100%; margin-bottom: 20px; }
   .sku-table .card-header, .sku-table footer, .sku-table nav, .sku-table label {
@@ -54,7 +53,6 @@ const styles = `
     .sku-table .stock-actions button { min-height: 36px; }
   }
 `;
-
 const columns = [
   ['id', 'SKU code'], ['name', 'Product name'], ['category', 'Category'],
   ['zoneId', 'Warehouse zone'], ['bin', 'Bin location'], ['abcClass', 'ABC class'],
@@ -67,12 +65,10 @@ const quantity = new Intl.NumberFormat();
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const emptyRows = [];
-
 function health(sku) {
   if (sku.available === 0 || sku.onHand === 0) return 'out_of_stock';
   return sku.status;
 }
-
 function fieldValue(sku, [key, , numeric]) {
   const value = key === 'status' ? health(sku) : sku[key];
   if (numeric) {
@@ -82,7 +78,6 @@ function fieldValue(sku, [key, , numeric]) {
   }
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
-
 function renderCell(sku, column) {
   const [key, , numeric] = column;
   const value = fieldValue(sku, column);
@@ -91,7 +86,7 @@ function renderCell(sku, column) {
     return <span className={`badge class-${value}`} title={classes[value]}
       aria-label={`Class ${value}, ${classes[value]}`}>Class {value}</span>;
   }
-  if (value === null) return '—';
+  if (value === null) return 'â€”';
   switch (key) {
     case 'id': return <strong>{value}</strong>;
     case 'name': return <span className="product" title={value}>{value}</span>;
@@ -102,7 +97,6 @@ function renderCell(sku, column) {
     default: return numeric ? quantity.format(value) : value;
   }
 }
-
 function compareRows(a, b, { column, direction }) {
   const left = fieldValue(a, column);
   const right = fieldValue(b, column);
@@ -111,7 +105,6 @@ function compareRows(a, b, { column, direction }) {
   const order = column[2] ? left - right : collator.compare(left, right);
   return direction === 'ascending' ? order : -order;
 }
-
 function AdjustmentDialog({ sku, onApply, onClose }) {
   const dialog = useRef(null);
   const [input, setInput] = useState('');
@@ -121,20 +114,18 @@ function AdjustmentDialog({ sku, onApply, onClose }) {
     Number.isFinite(delta) && delta !== 0;
   const result = Math.max(0, sku.onHand + delta);
   const allowed = valid && result <= Number.MAX_SAFE_INTEGER && result !== sku.onHand;
-
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
     return () => element.close();
   }, []);
-
   return (
     <dialog ref={dialog} className="card" aria-label="Custom stock adjustment" onCancel={onClose}>
       <form onSubmit={event => {
         event.preventDefault();
         if (allowed && reason.trim()) onApply(delta, reason.trim());
       }}>
-        <h4 className="card-title">Adjust {sku.id} · {sku.name}</h4>
+        <h4 className="card-title">Adjust {sku.id} Â· {sku.name}</h4>
         <label>Quantity change
           <input className="input" name="delta" placeholder="Positive or negative units" required
             value={input} onChange={event => setInput(event.target.value)} />
@@ -143,7 +134,7 @@ function AdjustmentDialog({ sku, onApply, onClose }) {
           <input className="input" name="reason" required value={reason} onChange={event => setReason(event.target.value)} />
         </label>
         <div aria-live="polite">
-          On hand: {quantity.format(sku.onHand)} → {allowed ? quantity.format(result) : '—'}
+          On hand: {quantity.format(sku.onHand)} â†’ {allowed ? quantity.format(result) : 'â€”'}
           {input && !allowed && <p className="stock-note error">
             {valid && sku.onHand === 0 && delta < 0 ? 'No stock to remove.' : 'Enter a non-zero change within the supported quantity range.'}
           </p>}
@@ -159,7 +150,6 @@ function AdjustmentDialog({ sku, onApply, onClose }) {
     </dialog>
   );
 }
-
 // Set serverPaginated when the parent supplies one page and owns navigation.
 export default function SkuTable({ skus, loading = false, serverPaginated = false, onStockAdjusted }) {
   const source = useMemo(() => Array.isArray(skus)
@@ -191,7 +181,6 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
   const visible = useMemo(() => serverPaginated ? sorted : sorted.slice(start, start + pageSize),
     [sorted, serverPaginated, start, pageSize]);
   const initialLoad = loading && records.length === 0;
-
   useEffect(() => { latest.current = source; }, [source]);
   useEffect(() => () => {
     pending.current.clear();
@@ -199,13 +188,11 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
   }, []);
   useEffect(() => { setPage(1); }, [recordIds, serverPaginated]);
   useEffect(() => { scroller.current.scrollTop = 0; }, [current, pageSize, sort]);
-
   function changeSort(column) {
     const descending = sort?.column === column && sort.direction === 'ascending';
     setSort(column ? { column, direction: descending ? 'descending' : 'ascending' } : null);
     setPage(1);
   }
-
   async function adjust(sku, delta, reason) {
     const { id, onHand } = sku;
     if (pending.current.has(id) || !Number.isFinite(delta) || !delta || (delta < 0 && !onHand)) return;
@@ -222,7 +209,7 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
       if (!pending.current.has(id)) return;
       const newer = latest.current.find(row => row.id === id)?.updatedAt > updated.updatedAt;
       const applied = updated.onHand - onHand;
-      const message = `${id}: ${applied > 0 ? '+' : ''}${quantity.format(applied)} units applied (${onHand} → ${updated.onHand}).`;
+      const message = `${id}: ${applied > 0 ? '+' : ''}${quantity.format(applied)} units applied (${onHand} â†’ ${updated.onHand}).`;
       setNotice({ id, message });
       if (newer) return;
       setUpdates(prev => new Map(prev).set(id, { sku: updated, highlight: true }));
@@ -246,7 +233,6 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
       setBusy(new Set(pending.current));
     }
   }
-
   return (
     <section className="card sku-table" aria-label="SKU inventory" aria-busy={loading}>
       <style>{styles}</style>
@@ -254,9 +240,9 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
         <div>
           <h3 className="card-title">SKU inventory</h3>
           <p className="card-sub" role="status">
-            {initialLoad ? 'Loading inventory…' : (
+            {initialLoad ? 'Loading inventoryâ€¦' : (
               <>{quantity.format(records.length)} {records.length === 1 ? 'record' : 'records'}
-                {serverPaginated && ' on this page'}{loading && ' · Refreshing…'}</>
+                {serverPaginated && ' on this page'}{loading && ' Â· Refreshingâ€¦'}</>
             )}
           </p>
         </div>
@@ -306,8 +292,8 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
                   </td>
                 ))}
                 <td>
-                  {busy.has(sku.id) ? <span role="status">Updating {sku.id}…</span> :
-                    !sku.id || !Number.isFinite(sku.onHand) ? '—' : (
+                  {busy.has(sku.id) ? <span role="status">Updating {sku.id}â€¦</span> :
+                    !sku.id || !Number.isFinite(sku.onHand) ? 'â€”' : (
                       <div className="stock-actions">
                         <button type="button" className="btn btn-sm increase" title="Add 25 units"
                           aria-label={`Add 25 units to ${sku.id}`}

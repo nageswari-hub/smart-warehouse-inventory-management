@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -12,20 +12,16 @@ import {
 } from 'recharts';
 import { ShieldCheck, TrendingUp, AlertOctagon } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function ForecastPanel({ forecast }) {
   if (!forecast) return null;
   const { health, inboundForecast, outboundForecast, zoneProjections, anomalies } = forecast;
-
   const chartData = inboundForecast.points.map((pt, idx) => ({
     label: pt.label,
     inbound: pt.projected,
     inboundHigh: pt.upperBound,
     outbound: outboundForecast.points[idx]?.projected ?? 0
   }));
-
   const gradeColor = health.grade === 'A' ? '#059669' : health.grade === 'B' ? '#2563eb' : health.grade === 'C' ? '#d97706' : '#dc2626';
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="grid-2">
@@ -34,7 +30,7 @@ export default function ForecastPanel({ forecast }) {
             <div>
               <h3 className="card-title">7-Day Throughput Forecast</h3>
               <p className="card-sub">
-                Linear regression projection (Inbound R²={inboundForecast.rSquared} • Outbound R²={outboundForecast.rSquared})
+                Linear regression projection (Inbound RÂ²={inboundForecast.rSquared} â€¢ Outbound RÂ²={outboundForecast.rSquared})
               </p>
             </div>
             <TrendingUp size={18} color="#2563eb" />
@@ -54,7 +50,6 @@ export default function ForecastPanel({ forecast }) {
             </ResponsiveContainer>
           </div>
         </div>
-
         <div className="card">
           <div className="card-header">
             <div>
@@ -97,7 +92,6 @@ export default function ForecastPanel({ forecast }) {
           </table>
         </div>
       </div>
-
       <div className="grid-2">
         <div className="card">
           <div className="card-header">
@@ -123,7 +117,7 @@ export default function ForecastPanel({ forecast }) {
                     <td><strong>{z.name}</strong></td>
                     <td>{z.remaining.toLocaleString()}</td>
                     <td>+{z.projectedDailyInflow}/d</td>
-                    <td>{z.daysToFull === null ? '—' : `${z.daysToFull} days`}</td>
+                    <td>{z.daysToFull === null ? 'â€”' : `${z.daysToFull} days`}</td>
                     <td><StatusBadge status={z.risk} tone={z.risk === 'critical' ? 'danger' : z.risk === 'warning' ? 'warning' : 'success'} /></td>
                   </tr>
                 ))}
@@ -131,7 +125,6 @@ export default function ForecastPanel({ forecast }) {
             </table>
           </div>
         </div>
-
         <div className="card">
           <div className="card-header">
             <div>

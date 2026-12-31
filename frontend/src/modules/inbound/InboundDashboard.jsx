@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { inboundApi } from './api.js';
 import InboundKpis from './components/InboundKpis.jsx';
@@ -9,14 +9,12 @@ import CreatePoForm from './components/CreatePoForm.jsx';
 import PutAwayTable from './components/PutAwayTable.jsx';
 import PoStageChart from './components/PoStageChart.jsx';
 import './styles.css';
-
 const NEXT_PO_STATUS = {
   scheduled: 'arrived',
   arrived: 'receiving',
   receiving: 'qc_pending',
   qc_pending: 'completed'
 };
-
 export default function InboundDashboard() {
   const [summary, setSummary] = useState(null);
   const [pos, setPos] = useState([]);
@@ -27,7 +25,6 @@ export default function InboundDashboard() {
   const [form, setForm] = useState({ supplier: '', skuId: 'SKU-1002', expectedQty: 150, dockDoor: 'DOCK-2' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
   const loadData = async () => {
     try {
       setLoading(true);
@@ -46,11 +43,9 @@ export default function InboundDashboard() {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     loadData();
   }, [statusFilter, search]);
-
   const handleCreatePO = async (e) => {
     e.preventDefault();
     try {
@@ -62,7 +57,6 @@ export default function InboundDashboard() {
       setError(err.message);
     }
   };
-
   const handleReceive = async (po) => {
     const remaining = Math.max(0, po.expectedQty - po.receivedQty);
     const qty = Math.min(remaining, Math.max(10, Math.ceil(remaining / 2)));
@@ -74,7 +68,6 @@ export default function InboundDashboard() {
       setError(err.message);
     }
   };
-
   const handleAdvancePO = async (po) => {
     const next = NEXT_PO_STATUS[po.status];
     if (!next) return;
@@ -85,7 +78,6 @@ export default function InboundDashboard() {
       setError(err.message);
     }
   };
-
   const handleTaskStatus = async (taskId, nextStatus) => {
     try {
       await inboundApi.updatePutAwayTask(taskId, nextStatus);
@@ -94,7 +86,6 @@ export default function InboundDashboard() {
       setError(err.message);
     }
   };
-
   if (error && !summary) {
     return (
       <div className="error-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -105,9 +96,7 @@ export default function InboundDashboard() {
   }
   if (loading && !summary) return <div className="empty-state">Loading inbound operations...</div>;
   if (!summary) return <div className="empty-state">No inbound data available.</div>;
-
   const pendingPutAway = tasks.filter((t) => t.status !== 'completed').length;
-
   return (
     <div className="inbound-dashboard">
       {error && (
@@ -116,9 +105,7 @@ export default function InboundDashboard() {
           <button className="btn btn-sm" onClick={() => setError('')}>Dismiss</button>
         </div>
       )}
-
       <InboundKpis summary={summary} pendingPutAway={pendingPutAway} />
-
       <div className="card">
         <div className="card-header">
           <div>
@@ -129,21 +116,16 @@ export default function InboundDashboard() {
             <Plus size={14} /> {showCreate ? 'Cancel' : 'New PO'}
           </button>
         </div>
-
         <DockStrip pos={pos} />
-
         {showCreate && <CreatePoForm form={form} onChange={setForm} onSubmit={handleCreatePO} />}
-
         <PoFilters
           search={search}
           onSearchChange={setSearch}
           statusFilter={statusFilter}
           onStatusChange={setStatusFilter}
         />
-
         <PoTable pos={pos} onReceive={handleReceive} onAdvance={handleAdvancePO} />
       </div>
-
       <div className="grid-2">
         <PutAwayTable tasks={tasks} onUpdateStatus={handleTaskStatus} />
         <PoStageChart pos={pos} />

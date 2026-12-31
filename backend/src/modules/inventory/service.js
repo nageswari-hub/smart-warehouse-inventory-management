@@ -1,12 +1,10 @@
-import { getDb, nextId, appendAudit } from '../../db/store.js';
+﻿import { getDb, nextId, appendAudit } from '../../db/store.js';
 import { calculateAvailable, calculateStockValue, classifyStock, enrichSku } from './enrichment.js';
 import { calculateDaysUntilExpiry } from './alerts.js';
 import { validateSkuPayload, validateStockAdjustment } from './validators.js';
-
 function inventoryError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
 }
-
 function queryText(query, key, allowed) {
   const value = query?.[key];
   if (value == null) return '';
@@ -21,7 +19,6 @@ function queryText(query, key, allowed) {
   }
   return match;
 }
-
 export function listSkus(query = {}) {
   const search = queryText(query, 'search').toLowerCase();
   const zoneId = queryText(query, 'zoneId');
@@ -29,7 +26,6 @@ export function listSkus(query = {}) {
   const status = queryText(query, 'status', ['critical', 'low', 'healthy', 'dead']);
   const sortBy = queryText(query, 'sortBy', ['name', 'available', 'stockValue']);
   const sortOrder = queryText(query, 'sortOrder', ['asc', 'desc']);
-
   const items = [];
   for (const sku of getDb().skus) {
     if (zoneId && sku.zoneId !== zoneId) continue;
@@ -38,11 +34,9 @@ export function listSkus(query = {}) {
       const fields = [sku.id, sku.name, sku.category, sku.bin];
       if (!fields.some((field) => String(field ?? '').toLowerCase().includes(search))) continue;
     }
-
     const item = enrichSku(sku);
     if (!status || item.status === status) items.push(item);
   }
-
   if (sortBy) {
     const direction = sortOrder === 'desc' ? -1 : 1;
     items.sort((a, b) => {
@@ -54,7 +48,6 @@ export function listSkus(query = {}) {
   }
   return items;
 }
-
 function skuCode(skus, requestedId) {
   const used = new Set(skus.map((sku) => String(sku.id).trim().toUpperCase()));
   if (requestedId) {
@@ -63,7 +56,6 @@ function skuCode(skus, requestedId) {
     }
     return requestedId;
   }
-
   // Probe the four-digit range from a random starting point, wrapping on collision.
   const start = Number(nextId('SKU').slice(4));
   for (let offset = 0; offset < 9000; offset++) {
@@ -72,7 +64,6 @@ function skuCode(skus, requestedId) {
   }
   throw new Error('No available SKU codes');
 }
-
 export function createSku(payload, actor) {
   const input = validateSkuPayload(payload);
   const db = getDb();
@@ -80,7 +71,6 @@ export function createSku(payload, actor) {
   if (!db.zones.some((zone) => zone.id === zoneId)) {
     throw inventoryError(400, 'VALIDATION_ERROR', 'Unknown zoneId');
   }
-
   const sku = {
     id: skuCode(db.skus, input.id),
     name: input.name,
@@ -102,7 +92,6 @@ export function createSku(payload, actor) {
   saveWithAudit(db, [sku, ...db.skus], 'SKU_CREATED', detail, actor);
   return result;
 }
-
 function saveWithAudit(db, skus, action, detail, actor) {
   const previousSkus = db.skus;
   const previousLogs = db.auditLogs;
@@ -117,7 +106,6 @@ function saveWithAudit(db, skus, action, detail, actor) {
     throw err;
   }
 }
-
 export function adjustStock(skuId, payload, actor) {
   const db = getDb();
   const index = db.skus.findIndex((sku) => sku.id === skuId);
@@ -150,12 +138,10 @@ export function adjustStock(skuId, payload, actor) {
   saveWithAudit(db, skus, 'STOCK_ADJUSTED', detail, actor);
   return result;
 }
-
 export function getAlerts() {
   const db = getDb();
   const enriched = db.skus.map(enrichSku);
   const alerts = [];
-
   for (const s of enriched) {
     if (s.status === 'critical') {
       alerts.push({
@@ -186,7 +172,6 @@ export function getAlerts() {
       });
     }
   }
-
   for (const b of db.batches) {
     if (b.status === 'expiring_soon' || b.status === 'quarantined') {
       alerts.push({
@@ -199,13 +184,10 @@ export function getAlerts() {
       });
     }
   }
-
   const rank = { critical: 0, warning: 1, info: 2 };
   return alerts.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }
-
 const batchStatuses = ['active', 'expired', 'expiring_soon', 'quarantined'];
-
 function batchStatus(status, days) {
   if (status === 'quarantined') return status;
   if (days === null) return status || 'active';
@@ -213,7 +195,6 @@ function batchStatus(status, days) {
   // Match the inclusive 30-day window private to alerts.js.
   return days <= 30 ? 'expiring_soon' : 'active';
 }
-
 export function listBatches(query = {}) {
   const search = queryText(query, 'search').toLowerCase();
   const status = queryText(query, 'status', batchStatuses);
@@ -225,7 +206,6 @@ export function listBatches(query = {}) {
   if (zoneId && !zones.some((zone) => zone.id === zoneId)) {
     throw inventoryError(400, 'VALIDATION_ERROR', 'Unknown zoneId');
   }
-
   const byId = new Map(skus.map((sku) => [sku.id, sku]));
   const now = new Date();
   const items = [];
@@ -239,7 +219,6 @@ export function listBatches(query = {}) {
     if (search && ![skuName, batchNumber, batch.id].some((value) =>
       String(value ?? '').toLowerCase().includes(search)
     )) continue;
-
     const daysUntilExpiry = calculateDaysUntilExpiry(batch.expiryDate, now);
     const currentStatus = batchStatus(batch.status, daysUntilExpiry);
     if (status && currentStatus !== status) continue;
@@ -255,7 +234,6 @@ export function listBatches(query = {}) {
       stockValue: cost == null ? null : calculateStockValue(batch.quantity, cost)
     });
   }
-
   return items.sort((a, b) => {
     // Undated lots stay last in both directions.
     if (a.daysUntilExpiry === null) return b.daysUntilExpiry === null ? 0 : 1;
@@ -263,30 +241,25 @@ export function listBatches(query = {}) {
     return direction * (a.daysUntilExpiry - b.daysUntilExpiry);
   });
 }
-
 function summaryUnits(value) {
   const units = typeof value === 'string' ? Number(value) : value;
   return Number.isFinite(units) && units > 0 ? units : 0;
 }
-
 function emptySummary(abcClass) {
   return {
     abcClass, skuCount: 0, totalUnits: 0, totalAvailable: 0, totalReserved: 0,
     totalValue: 0, lowStockCount: 0, criticalStockCount: 0
   };
 }
-
 function percentage(part, total) {
   return total ? Number(((part / total) * 100).toFixed(2)) : 0;
 }
-
 export function getAbcSummary(query = {}) {
   const zoneId = queryText(query, 'zoneId').toUpperCase();
   const { skus, zones } = getDb();
   if (zoneId && !zones.some((zone) => zone.id === zoneId)) {
     throw inventoryError(400, 'VALIDATION_ERROR', 'Unknown zoneId');
   }
-
   const groups = new Map(['A', 'B', 'C'].map((key) => [key, emptySummary(key)]));
   const unclassified = emptySummary('Unclassified');
   let inventoryValue = 0;
@@ -299,7 +272,6 @@ export function getAbcSummary(query = {}) {
     const reserved = summaryUnits(sku.reserved);
     const value = calculateStockValue(onHand, sku.unitCost);
     const status = classifyStock(onHand, sku.reorderPoint, sku.daysSinceLastMove);
-
     group.skuCount++;
     group.totalUnits += onHand;
     group.totalReserved += reserved;
@@ -310,7 +282,6 @@ export function getAbcSummary(query = {}) {
     inventoryValue += value;
     skuCount++;
   }
-
   const rows = [...groups.values()];
   if (unclassified.skuCount) rows.push(unclassified);
   return rows.map((row) => ({

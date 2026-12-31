@@ -1,4 +1,4 @@
-export function linearRegression(values = []) {
+﻿export function linearRegression(values = []) {
   const n = values.length;
   if (n === 0) return { slope: 0, intercept: 0, rSquared: 0 };
   if (n === 1) return { slope: 0, intercept: Number(values[0]) || 0, rSquared: 1 };
@@ -32,7 +32,6 @@ export function linearRegression(values = []) {
     rSquared
   };
 }
-
 export function forecastSeries(history = [], field, horizonDays = 7) {
   const values = history.map((row) => Number(row[field]) || 0);
   const { slope, intercept, rSquared } = linearRegression(values);
@@ -50,7 +49,6 @@ export function forecastSeries(history = [], field, horizonDays = 7) {
   }
   return { field, slope, rSquared, points: forecast };
 }
-
 export function detectAnomalies(history = [], field, zThreshold = 1.65) {
   const values = history.map((row) => Number(row[field]) || 0);
   if (values.length < 4) return [];
@@ -76,7 +74,6 @@ export function detectAnomalies(history = [], field, zThreshold = 1.65) {
   });
   return anomalies;
 }
-
 export function estimateZoneDaysToFull(zones = [], avgDailyNetInflow = 25) {
   const inflow = Number(avgDailyNetInflow);
   return zones.map((zone) => {
@@ -101,7 +98,6 @@ export function estimateZoneDaysToFull(zones = [], avgDailyNetInflow = 25) {
     };
   });
 }
-
 export function computeExecutiveHealthScore(kpis = {}) {
   const fillRate = Number(kpis.fillRatePct) || 0;
   const onTime = Number(kpis.onTimeShipPct) || 0;
@@ -130,7 +126,6 @@ export function computeExecutiveHealthScore(kpis = {}) {
     }
   };
 }
-
 export function buildExecutiveForecastReport(kpis, trends = [], zones = []) {
   const inboundForecast = forecastSeries(trends, 'inboundUnits', 7);
   const outboundForecast = forecastSeries(trends, 'outboundUnits', 7);

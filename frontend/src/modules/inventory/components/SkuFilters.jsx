@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ListFilter, RotateCcw, Search, X } from 'lucide-react';
-
 const styles = `
   .sku-filters { container: sku-filters / inline-size; margin-bottom: 16px; min-width: 0; }
   .sku-filters .toolbar {
@@ -41,11 +40,9 @@ const styles = `
     .sku-filters .toolbar { grid-template-columns: minmax(0, 1fr); }
   }
 `;
-
 const classes = { A: 'Class A', B: 'Class B', C: 'Class C' };
 const statuses = { healthy: 'Healthy', low: 'Low Stock', critical: 'Critical Stock', dead: 'Dead Stock' };
 const text = (value) => typeof value === 'string' ? value.trim() : '';
-
 function normalize(filters) {
   return {
     search: text(filters?.search),
@@ -54,7 +51,6 @@ function normalize(filters) {
     zoneId: text(filters?.zoneId)
   };
 }
-
 function zoneOptions(zones) {
   const options = new Map();
   for (const zone of Array.isArray(zones) ? zones : []) {
@@ -63,7 +59,6 @@ function zoneOptions(zones) {
   }
   return options;
 }
-
 export default function SkuFilters({ filters, onFiltersChange, zones, resultCount, loading = false }) {
   const [local, setLocal] = useState({});
   const current = normalize(filters ?? local);
@@ -76,12 +71,10 @@ export default function SkuFilters({ filters, onFiltersChange, zones, resultCoun
     if (current.zoneId && !choices.has(current.zoneId)) choices.set(current.zoneId, current.zoneId);
     return choices;
   }, [zones, current.zoneId]);
-
   useEffect(() => {
     setDraft(current.search);
     return () => clearTimeout(timer.current);
   }, [current.search]);
-
   function apply(next) {
     clearTimeout(timer.current);
     const value = normalize(next);
@@ -92,25 +85,21 @@ export default function SkuFilters({ filters, onFiltersChange, zones, resultCoun
     if (filters == null) setLocal(value);
     onFiltersChange?.(value);
   }
-
   // Keep the timer independent of parent renders, but always use the latest filters.
   const latestSearch = useRef(null);
   useEffect(() => {
     latestSearch.current = (search) => apply({ ...current, search });
   });
-
   function typeSearch(value) {
     clearTimeout(timer.current);
     setDraft(value);
     timer.current = setTimeout(() => latestSearch.current(value), 300);
   }
-
   function change(key, value) {
     // A dropdown selection commits pending text in the same request.
     apply({ ...current, search: draft, [key]: value });
     if (key === 'search') input.current?.focus();
   }
-
   const dropdowns = [
     ['abcClass', 'ABC classification', 'All Classes', Object.entries(classes)],
     ['status', 'Inventory health', 'All Statuses', Object.entries(statuses)],
@@ -122,7 +111,6 @@ export default function SkuFilters({ filters, onFiltersChange, zones, resultCoun
     ['status', statuses[current.status]],
     ['zoneId', options.get(current.zoneId) || current.zoneId]
   ].filter(([, label]) => label);
-
   return (
     <section className="card sku-filters" aria-label="SKU search and filters">
       <style>{styles}</style>
@@ -169,7 +157,7 @@ export default function SkuFilters({ filters, onFiltersChange, zones, resultCoun
           </button>
         ))}
         <span role="status">
-          {loading ? 'Filtering inventory…' : Number.isInteger(resultCount) && resultCount >= 0
+          {loading ? 'Filtering inventoryâ€¦' : Number.isInteger(resultCount) && resultCount >= 0
             ? `${resultCount.toLocaleString()} ${resultCount === 1 ? 'result' : 'results'}` : null}
         </span>
       </div>

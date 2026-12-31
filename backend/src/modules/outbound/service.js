@@ -1,9 +1,8 @@
-import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
+﻿import { getDb, saveDb, nextId, appendAudit } from '../../db/store.js';
 import { validateSalesOrderInput } from './validators.js';
 import { reserveStockForOrder } from './reservation.js';
 import { generateDispatchForOrder } from './dispatch.js';
 import { validateOrderTransition, isValidDispatchStatus } from './picking.js';
-
 export function getOutboundSummary() {
   const db = getDb();
   const orders = db.salesOrders;
@@ -18,7 +17,6 @@ export function getOutboundSummary() {
   let totalValue = 0;
   let slaAtRisk = 0;
   const now = Date.now();
-
   for (const o of orders) {
     counts[o.status] = (counts[o.status] || 0) + 1;
     totalValue += o.value || 0;
@@ -26,7 +24,6 @@ export function getOutboundSummary() {
       slaAtRisk += 1;
     }
   }
-
   return {
     totalOrders: orders.length,
     ...counts,
@@ -35,7 +32,6 @@ export function getOutboundSummary() {
     activeDispatches: db.dispatches.filter((d) => d.status !== 'delivered').length
   };
 }
-
 export function listSalesOrders({ status = '', priority = '', search = '' } = {}) {
   const db = getDb();
   const now = Date.now();
@@ -58,7 +54,6 @@ export function listSalesOrders({ status = '', priority = '', search = '' } = {}
   }
   return items;
 }
-
 export function createSalesOrder(payload) {
   const db = getDb();
   const { customer, skuId, qty, priority } = validateSalesOrderInput(payload);
@@ -66,7 +61,6 @@ export function createSalesOrder(payload) {
   const reservation = reserveStockForOrder({ db, orderId, skuId, qty });
   const sku = reservation.sku;
   const isShort = !reservation.reserved;
-
   const order = {
     id: orderId,
     customer,
@@ -83,7 +77,6 @@ export function createSalesOrder(payload) {
     stockReserved: reservation.reserved,
     note: isShort ? `Short stock (${reservation.available} available, ${qty} needed)` : undefined
   };
-
   db.salesOrders.unshift(order);
   saveDb(db);
   appendAudit(
@@ -93,7 +86,6 @@ export function createSalesOrder(payload) {
   );
   return { ...order, skuName: sku?.name || order.skuId };
 }
-
 export function updateOrderStatus(orderId, { status, picker } = {}) {
   const db = getDb();
   const order = db.salesOrders.find((o) => o.id === orderId);
@@ -105,11 +97,9 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
   }
   const prevStatus = order.status;
   validateOrderTransition(prevStatus, status);
-
   order.status = status;
   if (picker) order.picker = picker;
   if (status === 'picking' && !order.picker) order.picker = 'Auto-Assigned';
-
   let dispatch = null;
   if (status === 'shipped' && prevStatus !== 'shipped') {
     const sku = db.skus.find((s) => s.id === order.skuId);
@@ -124,12 +114,10 @@ export function updateOrderStatus(orderId, { status, picker } = {}) {
       dispatch = result.dispatch;
     }
   }
-
   saveDb(db);
   appendAudit('outbound', 'ORDER_STATUS_UPDATED', `${order.id} moved ${prevStatus} -> ${status}`);
   return { order, dispatch };
 }
-
 export function listDispatches({ status = '', carrier = '' } = {}) {
   const db = getDb();
   let items = db.dispatches.map((d) => {
@@ -143,7 +131,6 @@ export function listDispatches({ status = '', carrier = '' } = {}) {
   }
   return items;
 }
-
 export function updateDispatchStatus(dispatchId, { status } = {}) {
   const db = getDb();
   const dispatch = db.dispatches.find((d) => d.id === dispatchId);

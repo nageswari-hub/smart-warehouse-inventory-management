@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   DollarSign,
   CheckCircle2,
@@ -7,7 +7,6 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { KpiCard } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function KpiRibbon({ summary, zoneCount = 0 }) {
   return (
     <div className="kpi-grid">
@@ -30,7 +29,7 @@ export default function KpiRibbon({ summary, zoneCount = 0 }) {
       <KpiCard
         title="On-Time Shipping"
         value={`${summary.onTimeShipPct}%`}
-        subtitle={`${summary.shippedOrders} shipped • ${summary.activeOrders} active`}
+        subtitle={`${summary.shippedOrders} shipped â€¢ ${summary.activeOrders} active`}
         icon={Truck}
         iconBg="#f0f9ff"
         iconColor="#0284c7"
@@ -46,7 +45,7 @@ export default function KpiRibbon({ summary, zoneCount = 0 }) {
       <KpiCard
         title="Items Requiring Attention"
         value={summary.lowStockCount + summary.exceptionOrders}
-        subtitle={`${summary.lowStockCount} low stock • ${summary.exceptionOrders} order exceptions`}
+        subtitle={`${summary.lowStockCount} low stock â€¢ ${summary.exceptionOrders} order exceptions`}
         icon={AlertTriangle}
         iconBg="#fef2f2"
         iconColor="#dc2626"

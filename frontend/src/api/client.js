@@ -1,5 +1,4 @@
-const BASE_URL = '/api';
-
+﻿const BASE_URL = '/api';
 async function request(path, options = {}) {
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
@@ -21,7 +20,6 @@ async function request(path, options = {}) {
   }
   return res.text();
 }
-
 export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),

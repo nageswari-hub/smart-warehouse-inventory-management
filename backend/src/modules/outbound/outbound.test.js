@@ -1,6 +1,5 @@
-import { describe, it, before, after } from 'node:test';
+﻿import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-
 import { getDb, saveDb } from '../../db/store.js';
 import {
   ORDER_STATUSES,
@@ -29,7 +28,6 @@ import {
   getDispatches,
   patchDispatchStatus
 } from './controller.js';
-
 function createMockRes() {
   return {
     statusCode: 200,
@@ -44,11 +42,9 @@ function createMockRes() {
     }
   };
 }
-
 describe('outbound module', () => {
   let dbSnapshot;
   let testSkuId;
-
   before(() => {
     dbSnapshot = JSON.parse(JSON.stringify(getDb()));
     const db = getDb();
@@ -66,11 +62,9 @@ describe('outbound module', () => {
     });
     saveDb(db);
   });
-
   after(() => {
     saveDb(dbSnapshot);
   });
-
   describe('picking rules', () => {
     it('defines allowed order and dispatch statuses', () => {
       assert.deepEqual(ORDER_STATUSES, [
@@ -83,7 +77,6 @@ describe('outbound module', () => {
       ]);
       assert.deepEqual(DISPATCH_STATUSES, ['staged', 'in_transit', 'delivered']);
     });
-
     it('allows sequential order transitions and rejects invalid ones', () => {
       assert.equal(validateOrderTransition('pending', 'picking'), true);
       assert.equal(validateOrderTransition('picking', 'packing'), true);
@@ -99,7 +92,6 @@ describe('outbound module', () => {
         code: 'INVALID_STATUS'
       });
     });
-
     it('validates dispatch statuses and sequential transitions', () => {
       assert.equal(isValidDispatchStatus('staged'), true);
       assert.equal(isValidDispatchStatus('bad'), false);
@@ -111,7 +103,6 @@ describe('outbound module', () => {
       });
     });
   });
-
   describe('validators', () => {
     it('normalizes valid sales order input and defaults priority', () => {
       const result = validateSalesOrderInput({
@@ -126,7 +117,6 @@ describe('outbound module', () => {
         priority: 'normal'
       });
     });
-
     it('rejects missing fields, non-positive qty, and invalid priority', () => {
       assert.throws(() => validateSalesOrderInput({ skuId: 'SKU-1', qty: 2 }), {
         status: 400,
@@ -142,7 +132,6 @@ describe('outbound module', () => {
       );
     });
   });
-
   describe('reservation & dispatch helpers', () => {
     it('reserves stock once and blocks duplicates or insufficient stock', () => {
       const localDb = {
@@ -153,18 +142,15 @@ describe('outbound module', () => {
       assert.equal(first.reserved, true);
       assert.equal(first.duplicate, false);
       assert.equal(localDb.skus[0].reserved, 7);
-
       localDb.salesOrders.push({ id: 'SO-1', stockReserved: true });
       const dup = reserveStockForOrder({ db: localDb, orderId: 'SO-1', skuId: 'S1', qty: 5 });
       assert.equal(dup.reserved, true);
       assert.equal(dup.duplicate, true);
       assert.equal(localDb.skus[0].reserved, 7);
-
       const short = reserveStockForOrder({ db: localDb, orderId: 'SO-2', skuId: 'S1', qty: 4 });
       assert.equal(short.reserved, false);
       assert.equal(short.reason, 'INSUFFICIENT_STOCK');
     });
-
     it('generates a dispatch record and prevents duplicates for the same order', () => {
       const localDb = { dispatches: [] };
       const order = { id: 'SO-TEST-DUP', carrier: 'UPS' };
@@ -173,19 +159,16 @@ describe('outbound module', () => {
       assert.equal(first.dispatch.orderId, 'SO-TEST-DUP');
       assert.equal(first.dispatch.dockDoor, 'OUT-1');
       assert.ok(first.dispatch.trackingNo.startsWith('UP-'));
-
       const second = generateDispatchForOrder({ db: localDb, order });
       assert.equal(second.created, false);
       assert.equal(second.dispatch.id, first.dispatch.id);
     });
   });
-
   describe('outbound service & controller flow', () => {
     it('returns outbound summary', () => {
       const summary = getOutboundSummary();
       assert.equal(typeof summary.totalOrders, 'number');
       assert.equal(typeof summary.activeDispatches, 'number');
-
       const res = createMockRes();
       getSummary({}, res, (err) => {
         throw err;
@@ -193,7 +176,6 @@ describe('outbound module', () => {
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.totalOrders, summary.totalOrders);
     });
-
     it('creates a sales order, transitions to shipped, creates dispatch, and updates dispatch status', () => {
       const postRes = createMockRes();
       postOrder(
@@ -215,10 +197,8 @@ describe('outbound module', () => {
       const orderId = postRes.body.id;
       assert.equal(postRes.body.status, 'pending');
       assert.equal(postRes.body.stockReserved, true);
-
       const orders = listSalesOrders({ search: 'Outbound Test Co' });
       assert.ok(orders.some((o) => o.id === orderId));
-
       const invalidOrderRes = createMockRes();
       let forwardedErr;
       patchOrderStatus(
@@ -230,19 +210,16 @@ describe('outbound module', () => {
       );
       assert.equal(forwardedErr.status, 400);
       assert.equal(forwardedErr.code, 'INVALID_TRANSITION');
-
       updateOrderStatus(orderId, { status: 'picking' });
       updateOrderStatus(orderId, { status: 'packing' });
       updateOrderStatus(orderId, { status: 'ready_to_ship' });
       const shipped = updateOrderStatus(orderId, { status: 'shipped' });
       assert.equal(shipped.order.status, 'shipped');
       assert.ok(shipped.dispatch);
-
       const dispatchId = shipped.dispatch.id;
       const filtered = listDispatches({ status: 'in_transit', carrier: 'fedex test' });
       assert.ok(filtered.some((d) => d.id === dispatchId && d.customer === 'Outbound Test Co'));
       assert.deepEqual(listDispatches({ carrier: 'no-such-carrier' }), []);
-
       const dspRes = createMockRes();
       patchDispatchStatus(
         { params: { id: dispatchId }, body: { status: 'delivered' } },
@@ -254,7 +231,6 @@ describe('outbound module', () => {
       assert.equal(dspRes.statusCode, 200);
       assert.equal(dspRes.body.status, 'delivered');
     });
-
     it('returns 404/400 errors for missing records and invalid inputs', () => {
       assert.throws(() => createSalesOrder({ customer: '', skuId: testSkuId, qty: 1 }), {
         status: 400,
@@ -275,14 +251,12 @@ describe('outbound module', () => {
           code: 'INVALID_STATUS'
         });
       }
-
       const ordersRes = createMockRes();
       getOrders({ query: {} }, ordersRes, (err) => {
         throw err;
       });
       assert.equal(ordersRes.statusCode, 200);
       assert.ok(Array.isArray(ordersRes.body));
-
       const dispatchesRes = createMockRes();
       getDispatches({ query: {} }, dispatchesRes, (err) => {
         throw err;

@@ -1,8 +1,7 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { receivePurchaseOrder } from './service.js';
 import { getDb, resetDb } from '../../db/store.js';
-
 test('receivePurchaseOrder rejects receiving when PO is still scheduled without mutating PO or inventory', () => {
   resetDb();
   const db = getDb();
@@ -11,17 +10,14 @@ test('receivePurchaseOrder rejects receiving when PO is still scheduled without 
   const sku = db.skus.find((s) => s.id === po.skuId);
   const initialReceived = po.receivedQty;
   const initialOnHand = sku.onHand;
-
   assert.throws(
     () => receivePurchaseOrder('PO-5003', { quantity: 10 }),
     { status: 400, code: 'INVALID_RECEIVING_STATUS' }
   );
-
   assert.equal(po.status, 'scheduled');
   assert.equal(po.receivedQty, initialReceived);
   assert.equal(sku.onHand, initialOnHand);
 });
-
 test('receivePurchaseOrder allows receiving when PO has arrived', () => {
   resetDb();
   // PO-5002 is seeded with status: 'arrived', expectedQty: 60

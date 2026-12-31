@@ -1,7 +1,6 @@
-import React from 'react';
+﻿import React from 'react';
 import { Layers, Users, Truck } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function WavePlannerPanel({ waves = [], carrierSla = [], labor = null }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
@@ -19,7 +18,7 @@ export default function WavePlannerPanel({ waves = [], carrierSla = [], labor = 
               <div key={wave.waveId} className="alert-item info">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <div className="alert-title">
-                    {wave.waveId} — {wave.orderCount} orders ({wave.totalUnits} units • ~{wave.estMinutes} min)
+                    {wave.waveId} â€” {wave.orderCount} orders ({wave.totalUnits} units â€¢ ~{wave.estMinutes} min)
                   </div>
                   <StatusBadge
                     status={wave.highestRisk}
@@ -27,12 +26,12 @@ export default function WavePlannerPanel({ waves = [], carrierSla = [], labor = 
                   />
                 </div>
                 <div className="alert-msg" style={{ marginBottom: 6 }}>
-                  Value: ${wave.totalValue.toLocaleString()} • Est. packaging: ${wave.estPackagingCost}
+                  Value: ${wave.totalValue.toLocaleString()} â€¢ Est. packaging: ${wave.estPackagingCost}
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {wave.orders.map((o) => (
                     <span key={o.id} className="badge badge-neutral">
-                      {o.id} • {o.cartonCode} ({o.qty})
+                      {o.id} â€¢ {o.cartonCode} ({o.qty})
                     </span>
                   ))}
                 </div>
@@ -43,7 +42,6 @@ export default function WavePlannerPanel({ waves = [], carrierSla = [], labor = 
             )}
           </div>
         </div>
-
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {labor && (
             <div className="card">
@@ -70,7 +68,6 @@ export default function WavePlannerPanel({ waves = [], carrierSla = [], labor = 
               </div>
             </div>
           )}
-
           <div className="card">
             <div className="card-header">
               <div>

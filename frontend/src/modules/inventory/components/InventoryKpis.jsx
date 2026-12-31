@@ -1,7 +1,6 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import { Boxes, CalendarClock, CircleAlert, Layers } from 'lucide-react';
 import { KpiCard } from '../../../components/ui/UiPrimitives.jsx';
-
 const styles = `
   .inventory-kpis { container: inventory-kpis / inline-size; }
   .inventory-kpis .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -25,9 +24,7 @@ const styles = `
     .inventory-kpis .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #0f172a12; }
   }
 `;
-
 const number = new Intl.NumberFormat();
-
 // An incomplete quantity column is unknown, not a total of just the reporting rows.
 function stockTotals(skus) {
   if (!Array.isArray(skus)) return {};
@@ -43,7 +40,6 @@ function stockTotals(skus) {
   }
   return totals;
 }
-
 function countBy(records, field) {
   const counts = new Map();
   if (Array.isArray(records)) {
@@ -54,7 +50,6 @@ function countBy(records, field) {
   }
   return counts;
 }
-
 function Metric({ title, icon, tone, value, loading, children }) {
   const skeleton = <span className="progress-bar" aria-hidden="true" />;
   const known = Number.isFinite(value);
@@ -64,12 +59,11 @@ function Metric({ title, icon, tone, value, loading, children }) {
       icon={icon}
       iconBg={`var(--${tone}-bg)`}
       iconColor={`var(--${tone})`}
-      value={loading ? skeleton : known ? number.format(value) : '—'}
+      value={loading ? skeleton : known ? number.format(value) : 'â€”'}
       subtitle={loading ? skeleton : known ? children : 'Data unavailable'}
     />
   );
 }
-
 // Pass a boolean for a full load or individual flags for independent section loads.
 export default function InventoryKpis({ skus, alerts, batches, loading = false }) {
   const stock = useMemo(() => stockTotals(skus), [skus]);
@@ -84,7 +78,6 @@ export default function InventoryKpis({ skus, alerts, batches, loading = false }
   const details = [];
   if (Number.isFinite(stock.available)) details.push(number.format(stock.available) + ' available');
   if (Number.isFinite(stock.reserved)) details.push(number.format(stock.reserved) + ' reserved');
-
   return (
     <section className="inventory-kpis" aria-label="Inventory key figures">
       <style>{styles}</style>
@@ -95,20 +88,20 @@ export default function InventoryKpis({ skus, alerts, batches, loading = false }
         </Metric>
         <Metric title="Total stock units" icon={Layers} tone="success" loading={pending('skus')}
           value={stock.onHand}>
-          {details.join(' · ') || 'On hand'}
+          {details.join(' Â· ') || 'On hand'}
         </Metric>
         <Metric title="Active stock alerts" icon={CircleAlert} loading={pending('alerts')}
           tone={critical ? 'danger' : warnings ? 'warning' : 'info'}
           value={Array.isArray(alerts) ? alerts.length : null}>
           <span className={critical ? 'urgent' : undefined}>{number.format(critical)} critical</span>
-          {' · '}
+          {' Â· '}
           <span className={warnings ? 'caution' : undefined}>{number.format(warnings)} warning</span>
         </Metric>
         <Metric title="Total batches" icon={CalendarClock} loading={pending('batches')}
           tone={expired ? 'danger' : expiring || quarantined ? 'warning' : 'info'}
           value={Array.isArray(batches) ? batches.length : null}>
-          {expired > 0 && <><span className="urgent">{number.format(expired)} expired</span>{' · '}</>}
-          {number.format(expiring)} expiring soon · {number.format(quarantined)} quarantined
+          {expired > 0 && <><span className="urgent">{number.format(expired)} expired</span>{' Â· '}</>}
+          {number.format(expiring)} expiring soon Â· {number.format(quarantined)} quarantined
         </Metric>
       </div>
     </section>

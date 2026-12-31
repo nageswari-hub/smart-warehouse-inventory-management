@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PO_STATUSES,
@@ -8,7 +8,6 @@ import {
   canTransitionPutAwayStatus,
   validatePutAwayTransition
 } from './dock.js';
-
 test('PO valid transitions are accepted', () => {
   assert.equal(canTransitionPoStatus(PO_STATUSES.SCHEDULED, PO_STATUSES.ARRIVED), true);
   assert.equal(canTransitionPoStatus(PO_STATUSES.ARRIVED, PO_STATUSES.RECEIVING), true);
@@ -22,7 +21,6 @@ test('PO valid transitions are accepted', () => {
     true
   );
 });
-
 test('PO invalid transitions and QC failure are rejected', () => {
   assert.equal(canTransitionPoStatus(PO_STATUSES.SCHEDULED, PO_STATUSES.COMPLETED), false);
   assert.equal(
@@ -38,7 +36,6 @@ test('PO invalid transitions and QC failure are rejected', () => {
     { code: 'INVALID_STATUS_TRANSITION', status: 400 }
   );
 });
-
 test('Put-away valid and invalid transitions', () => {
   assert.equal(
     canTransitionPutAwayStatus(PUTAWAY_STATUSES.PENDING, PUTAWAY_STATUSES.IN_PROGRESS),

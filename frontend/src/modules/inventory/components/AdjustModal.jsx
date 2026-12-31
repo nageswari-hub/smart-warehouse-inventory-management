@@ -1,22 +1,18 @@
-import React, { useState } from 'react';
-
+﻿import React, { useState } from 'react';
 export default function AdjustModal({ sku, onClose, onSubmit }) {
   const [delta, setDelta] = useState(10);
   const [reason, setReason] = useState('Cycle count adjustment');
-
   if (!sku) return null;
-
   const handleSubmit = (e) => {
     e.preventDefault();
     const num = Number(delta);
     if (!Number.isFinite(num) || num === 0) return;
     onSubmit(sku.id, num, reason.trim() || 'Manual adjustment');
   };
-
   return (
     <div className="inventory-modal-backdrop" onClick={onClose}>
       <div className="inventory-modal" onClick={(e) => e.stopPropagation()}>
-        <h3 className="card-title" style={{ marginBottom: 4 }}>Adjust Stock — {sku.id}</h3>
+        <h3 className="card-title" style={{ marginBottom: 4 }}>Adjust Stock â€” {sku.id}</h3>
         <p className="card-sub" style={{ marginBottom: 14 }}>{sku.name} (On hand: {sku.onHand})</p>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <input

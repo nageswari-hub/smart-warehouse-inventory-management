@@ -1,12 +1,10 @@
-import React from 'react';
+﻿import React from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-
 export default function PoStageChart({ pos = [] }) {
   const statusChartData = ['scheduled', 'arrived', 'receiving', 'qc_pending', 'completed'].map((st) => ({
     status: st.replace('_', ' '),
     count: pos.filter((p) => p.status === st).length
   }));
-
   return (
     <div className="card">
       <div className="card-header">

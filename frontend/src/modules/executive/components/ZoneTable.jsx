@@ -1,16 +1,13 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { ProgressBar, StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 export default function ZoneTable({ zones }) {
   const [sortDesc, setSortDesc] = useState(true);
-
   const sortedZones = useMemo(() => {
     return [...zones].sort((a, b) =>
       sortDesc ? b.utilizationPct - a.utilizationPct : a.utilizationPct - b.utilizationPct
     );
   }, [zones, sortDesc]);
-
   return (
     <div className="card">
       <div className="card-header">
@@ -19,7 +16,7 @@ export default function ZoneTable({ zones }) {
           <p className="card-sub">Live utilization, SKU count, and sensor telemetry per zone</p>
         </div>
         <button className="btn btn-sm" onClick={() => setSortDesc((v) => !v)}>
-          <ArrowUpDown size={13} /> {sortDesc ? 'High → Low' : 'Low → High'}
+          <ArrowUpDown size={13} /> {sortDesc ? 'High â†’ Low' : 'Low â†’ High'}
         </button>
       </div>
       <div className="table-wrap">
@@ -47,7 +44,7 @@ export default function ZoneTable({ zones }) {
                   <td>{z.skuCount}</td>
                   <td>${z.stockValue.toLocaleString()}</td>
                   <td style={z.tempWarning ? { color: '#dc2626', fontWeight: 600 } : undefined}>
-                    {z.tempC}°C / {z.humidity}%
+                    {z.tempC}Â°C / {z.humidity}%
                   </td>
                   <td style={{ minWidth: 140 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -1,11 +1,10 @@
-export function escapeCsvCell(value) {
+﻿export function escapeCsvCell(value) {
   const str = String(value ?? '');
   if (str.includes(',') || str.includes('"') || str.includes('\n')) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 }
-
 export function buildExecutiveCsv(kpis) {
   const rows = [
     ['Metric', 'Value'],

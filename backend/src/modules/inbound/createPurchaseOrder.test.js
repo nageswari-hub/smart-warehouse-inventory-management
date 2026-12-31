@@ -1,8 +1,7 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPurchaseOrder } from './service.js';
 import { resetDb } from '../../db/store.js';
-
 test('createPurchaseOrder rejects missing or whitespace-only supplier', () => {
   resetDb();
   assert.throws(
@@ -14,7 +13,6 @@ test('createPurchaseOrder rejects missing or whitespace-only supplier', () => {
     { status: 400, code: 'VALIDATION_ERROR' }
   );
 });
-
 test('createPurchaseOrder rejects missing skuId or non-positive expectedQty', () => {
   resetDb();
   assert.throws(
@@ -30,7 +28,6 @@ test('createPurchaseOrder rejects missing skuId or non-positive expectedQty', ()
     { status: 400, code: 'VALIDATION_ERROR' }
   );
 });
-
 test('createPurchaseOrder creates a scheduled purchase order for valid input', () => {
   resetDb();
   const created = createPurchaseOrder({
@@ -39,7 +36,6 @@ test('createPurchaseOrder creates a scheduled purchase order for valid input', (
     expectedQty: 75,
     dockDoor: 'DOCK-2'
   });
-
   assert.equal(created.supplier, 'Acme Supply');
   assert.equal(created.skuId, 'SKU-1002');
   assert.equal(created.expectedQty, 75);

@@ -1,4 +1,4 @@
-export const ORDER_STATUSES = Object.freeze([
+﻿export const ORDER_STATUSES = Object.freeze([
   'pending',
   'picking',
   'packing',
@@ -6,7 +6,6 @@ export const ORDER_STATUSES = Object.freeze([
   'shipped',
   'exception'
 ]);
-
 export const ORDER_STATUS_TRANSITIONS = Object.freeze({
   pending: Object.freeze(['picking']),
   picking: Object.freeze(['packing']),
@@ -15,23 +14,19 @@ export const ORDER_STATUS_TRANSITIONS = Object.freeze({
   shipped: Object.freeze([]),
   exception: Object.freeze([])
 });
-
 export const DISPATCH_STATUSES = Object.freeze([
   'staged',
   'in_transit',
   'delivered'
 ]);
-
 export const DISPATCH_STATUS_TRANSITIONS = Object.freeze({
   staged: Object.freeze(['in_transit']),
   in_transit: Object.freeze(['delivered']),
   delivered: Object.freeze([])
 });
-
 export function isValidOrderStatus(status) {
   return ORDER_STATUSES.includes(status);
 }
-
 export function canTransitionOrderStatus(fromStatus, toStatus) {
   if (!isValidOrderStatus(fromStatus) || !isValidOrderStatus(toStatus)) {
     return false;
@@ -39,7 +34,6 @@ export function canTransitionOrderStatus(fromStatus, toStatus) {
   const allowedNext = ORDER_STATUS_TRANSITIONS[fromStatus] || [];
   return allowedNext.includes(toStatus);
 }
-
 export function validateOrderTransition(fromStatus, toStatus) {
   if (!isValidOrderStatus(fromStatus)) {
     const err = new Error(`Invalid current order status: ${fromStatus}`);
@@ -61,11 +55,9 @@ export function validateOrderTransition(fromStatus, toStatus) {
   }
   return true;
 }
-
 export function isValidDispatchStatus(status) {
   return DISPATCH_STATUSES.includes(status);
 }
-
 export function canTransitionDispatchStatus(fromStatus, toStatus) {
   if (!isValidDispatchStatus(fromStatus) || !isValidDispatchStatus(toStatus)) {
     return false;
@@ -73,7 +65,6 @@ export function canTransitionDispatchStatus(fromStatus, toStatus) {
   const allowedNext = DISPATCH_STATUS_TRANSITIONS[fromStatus] || [];
   return allowedNext.includes(toStatus);
 }
-
 export function validateDispatchTransition(fromStatus, toStatus) {
   if (!isValidDispatchStatus(fromStatus)) {
     const err = new Error(`Invalid current dispatch status: ${fromStatus}`);

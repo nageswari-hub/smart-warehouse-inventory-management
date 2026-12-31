@@ -1,14 +1,12 @@
-import React from 'react';
+﻿import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ProgressBar, StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
-
 const NEXT_PO_STATUS = {
   scheduled: 'arrived',
   arrived: 'receiving',
   receiving: 'qc_pending',
   qc_pending: 'completed'
 };
-
 export default function PoTable({ pos = [], onReceive, onAdvance }) {
   return (
     <div className="table-wrap">

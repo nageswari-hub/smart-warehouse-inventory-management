@@ -1,17 +1,14 @@
-const PRIORITY_WEIGHT = { urgent: 3, high: 2, normal: 1 };
-
+﻿const PRIORITY_WEIGHT = { urgent: 3, high: 2, normal: 1 };
 const CARTON_CATALOG = [
-  { code: 'BOX-S', label: 'Small Mailer (12×9×4")', maxUnits: 12, cost: 1.2 },
-  { code: 'BOX-M', label: 'Standard Carton (18×14×10")', maxUnits: 35, cost: 2.4 },
-  { code: 'BOX-L', label: 'Master Case (24×20×16")', maxUnits: 80, cost: 4.1 },
-  { code: 'PALLET', label: 'Full Pallet Wrap (48×40")', maxUnits: Infinity, cost: 14.5 }
+  { code: 'BOX-S', label: 'Small Mailer (12Ã—9Ã—4")', maxUnits: 12, cost: 1.2 },
+  { code: 'BOX-M', label: 'Standard Carton (18Ã—14Ã—10")', maxUnits: 35, cost: 2.4 },
+  { code: 'BOX-L', label: 'Master Case (24Ã—20Ã—16")', maxUnits: 80, cost: 4.1 },
+  { code: 'PALLET', label: 'Full Pallet Wrap (48Ã—40")', maxUnits: Infinity, cost: 14.5 }
 ];
-
 export function recommendCarton(quantity) {
   const qty = Math.max(1, Number(quantity) || 1);
   return CARTON_CATALOG.find((c) => qty <= c.maxUnits) || CARTON_CATALOG[CARTON_CATALOG.length - 1];
 }
-
 export function computeSlaRiskScore(order, nowMs = Date.now()) {
   if (order.status === 'shipped') return { score: 0, band: 'fulfilled', hoursLeft: 0 };
   if (order.status === 'exception') return { score: 100, band: 'critical', hoursLeft: 0 };
@@ -29,7 +26,6 @@ export function computeSlaRiskScore(order, nowMs = Date.now()) {
   else if (score >= 35) band = 'medium';
   return { score, band, hoursLeft: Number(hoursLeft.toFixed(1)) };
 }
-
 export function buildPickWaves(orders = [], maxWaveOrders = 4, pickRatePerHour = 80) {
   const eligible = orders
     .filter((o) => ['pending', 'picking'].includes(o.status))
@@ -39,7 +35,6 @@ export function buildPickWaves(orders = [], maxWaveOrders = 4, pickRatePerHour =
       carton: recommendCarton(o.qty || o.itemsCount)
     }))
     .sort((a, b) => b.slaRisk.score - a.slaRisk.score);
-
   const waves = [];
   for (let i = 0; i < eligible.length; i += Math.max(1, maxWaveOrders)) {
     const chunk = eligible.slice(i, i + Math.max(1, maxWaveOrders));
@@ -69,7 +64,6 @@ export function buildPickWaves(orders = [], maxWaveOrders = 4, pickRatePerHour =
   }
   return waves;
 }
-
 export function buildCarrierSlaSummary(orders = [], dispatches = []) {
   const carriers = new Map();
   for (const order of orders) {
@@ -99,7 +93,6 @@ export function buildCarrierSlaSummary(orders = [], dispatches = []) {
     })
     .sort((a, b) => b.totalOrders - a.totalOrders);
 }
-
 export function estimateLaborRequirement(orders = [], unitsPerPickerHour = 55) {
   const active = orders.filter((o) => o.status !== 'shipped' && o.status !== 'exception');
   const totalUnits = active.reduce((sum, o) => sum + (Number(o.qty || o.itemsCount) || 0), 0);

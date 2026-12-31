@@ -1,5 +1,4 @@
-import { api } from '../../api/client.js';
-
+﻿import { api } from '../../api/client.js';
 export const executiveApi = {
   getSummary: () => api.get('/executive/summary'),
   getTrends: (days = 14) => api.get(`/executive/trends?days=${days}`),

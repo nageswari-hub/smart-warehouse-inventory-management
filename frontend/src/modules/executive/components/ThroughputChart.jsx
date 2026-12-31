@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -9,7 +9,6 @@ import {
   Tooltip,
   Legend
 } from 'recharts';
-
 export default function ThroughputChart({ trends, days }) {
   return (
     <div className="card">

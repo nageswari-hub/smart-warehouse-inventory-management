@@ -1,7 +1,5 @@
-import React from 'react';
-
+﻿import React from 'react';
 const DOORS = ['DOCK-1', 'DOCK-2', 'DOCK-3', 'DOCK-4'];
-
 export default function DockStrip({ pos = [] }) {
   return (
     <div className="inbound-dock-strip">
