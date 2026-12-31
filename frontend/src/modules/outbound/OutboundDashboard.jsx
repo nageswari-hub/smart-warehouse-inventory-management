@@ -114,10 +114,38 @@ export default function OutboundDashboard() {
       {error && <div className="error-banner">{error}</div>}
 
       <div className="kpi-grid">
-        <KpiCard title="Active Fulfillment Orders" value={summary.totalOrders - summary.shipped} subtitle={`$${summary.totalValue.toLocaleString()} total pipeline value`} icon={Package} iconBg="#eff6ff" iconColor="#2563eb" />
-        <KpiCard title="SLA Cutoff at Risk (<3h)" value={summary.slaAtRisk} subtitle="Prioritize pick/pack waves" icon={Clock} iconBg="#fffbeb" iconColor="#d97706" />
-        <KpiCard title="Exceptions / Backorders" value={summary.exception} subtitle="Short-stock holds" icon={AlertTriangle} iconBg="#fef2f2" iconColor="#dc2626" />
-        <KpiCard title="Active Carrier Dispatches" value={summary.activeDispatches} subtitle={`${summary.shipped} orders shipped`} icon={Truck} iconBg="#ecfdf5" iconColor="#059669" />
+        <KpiCard
+          title="Total Orders"
+          value={summary.totalOrders ?? 0}
+          subtitle={summary.totalOrders ? `$${(summary.totalValue || 0).toLocaleString()} total pipeline value` : 'No outbound orders yet'}
+          icon={Package}
+          iconBg="#eff6ff"
+          iconColor="#2563eb"
+        />
+        <KpiCard
+          title="Pending Orders"
+          value={summary.pending ?? 0}
+          subtitle={`${summary.exception ?? 0} exceptions / backorders`}
+          icon={Clock}
+          iconBg="#fefce8"
+          iconColor="#ca8a04"
+        />
+        <KpiCard
+          title="Dispatched Orders"
+          value={summary.shipped ?? 0}
+          subtitle={`${summary.activeDispatches ?? 0} active carrier dispatches`}
+          icon={Truck}
+          iconBg="#ecfdf5"
+          iconColor="#059669"
+        />
+        <KpiCard
+          title="SLA Risks (<3h)"
+          value={summary.slaAtRisk ?? 0}
+          subtitle={summary.slaAtRisk ? 'Prioritize pick/pack waves' : 'All orders on track'}
+          icon={AlertTriangle}
+          iconBg="#fef2f2"
+          iconColor="#dc2626"
+        />
       </div>
 
       {activeTab === 'orders' && (
