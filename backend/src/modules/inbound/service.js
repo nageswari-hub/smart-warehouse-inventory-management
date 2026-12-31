@@ -75,9 +75,20 @@ export function createPurchaseOrder(payload) {
     err.code = 'VALIDATION_ERROR';
     throw err;
   }
+  const poId = typeof payload?.id === 'string' && payload.id.trim()
+    ? payload.id.trim()
+    : nextId('PO');
+
+  if (db.purchaseOrders.some((p) => p.id.toLowerCase() === poId.toLowerCase())) {
+    const err = new Error(`Purchase order ${poId} already exists`);
+    err.status = 409;
+    err.code = 'DUPLICATE_PO';
+    throw err;
+  }
+
   const sku = db.skus.find((s) => s.id === skuId);
   const po = {
-    id: nextId('PO'),
+    id: poId,
     supplier,
     dockDoor: payload.dockDoor || 'DOCK-1',
     eta: payload.eta || new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
