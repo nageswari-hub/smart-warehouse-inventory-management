@@ -16,6 +16,7 @@ export default function OutboundDashboard() {
   const [orders, setOrders] = useState([]);
   const [dispatches, setDispatches] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
+  const [dispatchStatusFilter, setDispatchStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -86,6 +87,10 @@ export default function OutboundDashboard() {
     { stage: 'Shipped', count: summary.shipped },
     { stage: 'Exception', count: summary.exception }
   ];
+
+  const filteredDispatches = dispatchStatusFilter
+    ? dispatches.filter((d) => d.status === dispatchStatusFilter)
+    : dispatches;
 
   return (
     <div>
@@ -283,18 +288,37 @@ export default function OutboundDashboard() {
               <p className="card-sub">Staged trailers, tracking numbers, and delivery updates</p>
             </div>
           </div>
+          <div className="toolbar" style={{ flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {[
+                { label: 'All', value: '' },
+                { label: 'Staged', value: 'staged' },
+                { label: 'In Transit', value: 'in_transit' },
+                { label: 'Delivered', value: 'delivered' }
+              ].map((item) => (
+                <button
+                  key={item.value || 'all'}
+                  type="button"
+                  className={`btn btn-sm ${dispatchStatusFilter === item.value ? 'btn-primary' : ''}`}
+                  onClick={() => setDispatchStatusFilter(item.value)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr><th>Dispatch</th><th>Order</th><th>Carrier</th><th>Tracking</th><th>Door</th><th>Status</th><th>Action</th></tr>
               </thead>
               <tbody>
-                {dispatches.length === 0 ? (
+                {filteredDispatches.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="empty-state">No dispatches found.</td>
                   </tr>
                 ) : (
-                  dispatches.map((d) => (
+                  filteredDispatches.map((d) => (
                     <tr key={d.id}>
                       <td><strong>{d.id}</strong></td>
                       <td>{d.orderId}</td>
