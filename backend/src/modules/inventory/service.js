@@ -1,5 +1,6 @@
 import { getDb, nextId, appendAudit } from '../../db/store.js';
-import { enrichSku } from './enrichment.js';
+import { calculateStockValue, enrichSku } from './enrichment.js';
+import { calculateDaysUntilExpiry } from './alerts.js';
 import { validateSkuPayload, validateStockAdjustment } from './validators.js';
 
 function inventoryError(status, code, message) {
@@ -203,11 +204,63 @@ export function getAlerts() {
   return alerts.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }
 
-export function listBatches() {
-  const db = getDb();
-  return db.batches.map((b) => {
-    const sku = db.skus.find((s) => s.id === b.skuId);
-    return { ...b, skuName: sku?.name || b.skuId };
+const batchStatuses = ['active', 'expired', 'expiring_soon', 'quarantined'];
+
+function batchStatus(status, days) {
+  if (status === 'quarantined') return status;
+  if (days === null) return status || 'active';
+  if (days < 0) return 'expired';
+  // Match the inclusive 30-day window private to alerts.js.
+  return days <= 30 ? 'expiring_soon' : 'active';
+}
+
+export function listBatches(query = {}) {
+  const search = queryText(query, 'search').toLowerCase();
+  const status = queryText(query, 'status', batchStatuses);
+  const skuId = queryText(query, 'skuId').toUpperCase();
+  const zoneId = queryText(query, 'zoneId').toUpperCase();
+  queryText(query, 'sortBy', ['expiryDate']);
+  const direction = queryText(query, 'sortOrder', ['asc', 'desc']) === 'desc' ? -1 : 1;
+  const { skus, batches, zones } = getDb();
+  if (zoneId && !zones.some((zone) => zone.id === zoneId)) {
+    throw inventoryError(400, 'VALIDATION_ERROR', 'Unknown zoneId');
+  }
+
+  const byId = new Map(skus.map((sku) => [sku.id, sku]));
+  const now = new Date();
+  const items = [];
+  for (const batch of batches) {
+    if (skuId && batch.skuId?.toUpperCase() !== skuId) continue;
+    const sku = byId.get(batch.skuId);
+    const zone = batch.zoneId ?? sku?.zoneId ?? null;
+    if (zoneId && zone !== zoneId) continue;
+    const skuName = sku?.name || batch.skuName || batch.skuId || 'Unknown SKU';
+    const batchNumber = batch.batchNumber || batch.lotNumber || batch.id;
+    if (search && ![skuName, batchNumber, batch.id].some((value) =>
+      String(value ?? '').toLowerCase().includes(search)
+    )) continue;
+
+    const daysUntilExpiry = calculateDaysUntilExpiry(batch.expiryDate, now);
+    const currentStatus = batchStatus(batch.status, daysUntilExpiry);
+    if (status && currentStatus !== status) continue;
+    const cost = batch.unitCost ?? sku?.unitCost;
+    items.push({
+      ...batch,
+      batchNumber,
+      skuName,
+      zoneId: zone,
+      expiryDate: batch.expiryDate ?? null,
+      daysUntilExpiry,
+      status: currentStatus,
+      stockValue: cost == null ? null : calculateStockValue(batch.quantity, cost)
+    });
+  }
+
+  return items.sort((a, b) => {
+    // Undated lots stay last in both directions.
+    if (a.daysUntilExpiry === null) return b.daysUntilExpiry === null ? 0 : 1;
+    if (b.daysUntilExpiry === null) return -1;
+    return direction * (a.daysUntilExpiry - b.daysUntilExpiry);
   });
 }
 
