@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/UiPrimitives.jsx';
+import { adjustStock } from '../api.js';
 
 const styles = `
   .sku-table { min-width: 0; max-width: 100%; margin-bottom: 20px; }
@@ -32,6 +33,26 @@ const styles = `
   .sku-table .class-B { background: #dbeafe; color: #1e40af; }
   .sku-table .class-C { background: #ccfbf1; color: #115e59; }
   .sku-table .progress-bar { min-width: 38px; }
+  .sku-table .stock-actions { display: flex; gap: 5px; align-items: center; }
+  .sku-table .increase { color: #fff; background: #047857; border-color: #047857; }
+  .sku-table .decrease { color: #fff; background: #b91c1c; border-color: #b91c1c; }
+  .sku-table .stock-actions button:hover:not(:disabled) { filter: brightness(.92); }
+  .sku-table dialog { width: min(400px, 92vw); margin: auto; color: var(--text-primary); }
+  .sku-table dialog::backdrop { background: rgb(15 23 42 / 45%); }
+  .sku-table dialog form, .sku-table dialog label { display: grid; gap: 10px; font-size: 13px; }
+  .sku-table dialog form { gap: 16px; overflow-wrap: anywhere; }
+  .sku-table dialog input { min-width: 0; width: 100%; }
+  .sku-table .stock-note { margin: 0 0 12px; padding: 10px; border-radius: var(--radius-sm);
+    color: #065f46; background: var(--success-bg); font-size: 13px; overflow-wrap: anywhere; }
+  .sku-table .stock-note.warning { color: #92400e; background: var(--warning-bg); }
+  .sku-table .stock-note.error { color: #991b1b; background: var(--danger-bg); }
+  .sku-table .changed td { background: #d1fae5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sku-table tbody td { transition: background-color .35s ease; }
+  }
+  @media (max-width: 600px) {
+    .sku-table .stock-actions button { min-height: 36px; }
+  }
 `;
 
 const columns = [
@@ -91,11 +112,72 @@ function compareRows(a, b, { column, direction }) {
   return direction === 'ascending' ? order : -order;
 }
 
+function AdjustmentDialog({ sku, onApply, onClose }) {
+  const dialog = useRef(null);
+  const [input, setInput] = useState('');
+  const [reason, setReason] = useState('');
+  const delta = Number(input);
+  const valid = /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(input.trim()) &&
+    Number.isFinite(delta) && delta !== 0;
+  const result = Math.max(0, sku.onHand + delta);
+  const allowed = valid && result <= Number.MAX_SAFE_INTEGER && result !== sku.onHand;
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="card" aria-label="Custom stock adjustment" onCancel={onClose}>
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (allowed && reason.trim()) onApply(delta, reason.trim());
+      }}>
+        <h4 className="card-title">Adjust {sku.id} · {sku.name}</h4>
+        <label>Quantity change
+          <input className="input" name="delta" placeholder="Positive or negative units" required
+            value={input} onChange={event => setInput(event.target.value)} />
+        </label>
+        <label>Adjustment reason
+          <input className="input" name="reason" required value={reason} onChange={event => setReason(event.target.value)} />
+        </label>
+        <div aria-live="polite">
+          On hand: {quantity.format(sku.onHand)} → {allowed ? quantity.format(result) : '—'}
+          {input && !allowed && <p className="stock-note error">
+            {valid && sku.onHand === 0 && delta < 0 ? 'No stock to remove.' : 'Enter a non-zero change within the supported quantity range.'}
+          </p>}
+          {allowed && delta < -sku.onHand && <p className="stock-note warning">
+            Only {quantity.format(sku.onHand)} units can be removed. Stock will stop at zero.
+          </p>}
+        </div>
+        <footer>
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={!allowed || !reason.trim()}>Apply change</button>
+        </footer>
+      </form>
+    </dialog>
+  );
+}
+
 // Set serverPaginated when the parent supplies one page and owns navigation.
-export default function SkuTable({ skus, loading = false, serverPaginated = false }) {
-  const records = useMemo(() => Array.isArray(skus)
+export default function SkuTable({ skus, loading = false, serverPaginated = false, onStockAdjusted }) {
+  const source = useMemo(() => Array.isArray(skus)
     ? skus.filter((sku) => sku && typeof sku === 'object')
     : emptyRows, [skus]);
+  const [updates, setUpdates] = useState(new Map());
+  const [busy, setBusy] = useState(new Set());
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const pending = useRef(new Set());
+  const timers = useRef(new Map());
+  const latest = useRef(source);
+  const records = useMemo(() => source.map(row => {
+    const patch = updates.get(row.id);
+    return patch && (!row.updatedAt || patch.sku.updatedAt > row.updatedAt) ? patch.sku : row;
+  }), [source, updates]);
+  const editedSku = editing && records.find(row => row.id === editing);
+  const recordIds = useMemo(() => JSON.stringify(source.map(row => row.id)), [source]);
   const [sort, setSort] = useState(null);
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
@@ -110,13 +192,59 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
     [sorted, serverPaginated, start, pageSize]);
   const initialLoad = loading && records.length === 0;
 
-  useEffect(() => { setPage(1); }, [records, serverPaginated]);
+  useEffect(() => { latest.current = source; }, [source]);
+  useEffect(() => () => {
+    pending.current.clear();
+    timers.current.forEach(clearTimeout);
+  }, []);
+  useEffect(() => { setPage(1); }, [recordIds, serverPaginated]);
   useEffect(() => { scroller.current.scrollTop = 0; }, [current, pageSize, sort]);
 
   function changeSort(column) {
     const descending = sort?.column === column && sort.direction === 'ascending';
     setSort(column ? { column, direction: descending ? 'descending' : 'ascending' } : null);
     setPage(1);
+  }
+
+  async function adjust(sku, delta, reason) {
+    const { id, onHand } = sku;
+    if (pending.current.has(id) || !Number.isFinite(delta) || !delta || (delta < 0 && !onHand)) return;
+    if (delta < 0 && (-delta >= 50 || -delta >= onHand / 2)) {
+      const limit = -delta > onHand ? ' The reduction will be limited to available on-hand stock.' : '';
+      if (!window.confirm(`Reduce ${id} from ${onHand} to ${Math.max(0, onHand + delta)} units?${limit}`)) return;
+    }
+    pending.current.add(id);
+    setBusy(new Set(pending.current));
+    setEditing(null);
+    setNotice(null);
+    try {
+      const updated = await adjustStock(id, { delta, reason });
+      if (!pending.current.has(id)) return;
+      const newer = latest.current.find(row => row.id === id)?.updatedAt > updated.updatedAt;
+      const applied = updated.onHand - onHand;
+      const message = `${id}: ${applied > 0 ? '+' : ''}${quantity.format(applied)} units applied (${onHand} → ${updated.onHand}).`;
+      setNotice({ id, message });
+      if (newer) return;
+      setUpdates(prev => new Map(prev).set(id, { sku: updated, highlight: true }));
+      clearTimeout(timers.current.get(id));
+      timers.current.set(id, setTimeout(() => {
+        setUpdates(prev => new Map(prev).set(id, { sku: updated, highlight: false }));
+        timers.current.delete(id);
+      }, 1800));
+      try {
+        const result = await onStockAdjusted?.(updated);
+        if (Array.isArray(result) && result.some(entry => entry?.status === 'rejected')) {
+          throw new Error('Partial refresh');
+        }
+      } catch {
+        setNotice({ id, tone: 'warning', message: message + ' Dashboard refresh failed. Refresh inventory to retry.' });
+      }
+    } catch (error) {
+      setNotice({ id, tone: 'error', message: `${id}: ${error?.message || 'Stock adjustment failed.'}` });
+    } finally {
+      pending.current.delete(id);
+      setBusy(new Set(pending.current));
+    }
   }
 
   return (
@@ -136,6 +264,11 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
           <RotateCcw size={14} aria-hidden="true" /> Reset sorting
         </button>
       </div>
+      {notice && <div className={`stock-note ${notice.tone || ''}`} role={notice.tone ? 'alert' : 'status'}>
+        {notice.message}
+      </div>}
+      {editedSku && <AdjustmentDialog sku={editedSku} onClose={() => setEditing(null)}
+        onApply={(delta, reason) => adjust(editedSku, delta, reason)} />}
       <div className="table-wrap" ref={scroller} tabIndex={0} role="region" aria-label="Scrollable inventory">
         <table aria-label="SKU stock and inventory health">
           <thead>
@@ -153,6 +286,7 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
                   </th>
                 );
               })}
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -160,15 +294,32 @@ export default function SkuTable({ skus, loading = false, serverPaginated = fals
               <tr key={index} aria-hidden="true">
                 <td><div className="progress-bar" /></td>
                 {columns.map(([key]) => <td key={key}><div className="progress-bar" /></td>)}
+                <td><div className="progress-bar" /></td>
               </tr>
             )) : visible.map((sku, index) => (
-              <tr key={sku.id ?? index} data-health={health(sku)}>
+              <tr key={sku.id ?? index} data-health={health(sku)} aria-busy={busy.has(sku.id)}
+                className={updates.get(sku.id)?.highlight ? 'changed' : undefined}>
                 <td>{quantity.format(start + index + 1)}</td>
                 {columns.map((column) => (
                   <td key={column[0]} className={column[2] ? 'numeric' : undefined}>
                     {renderCell(sku, column)}
                   </td>
                 ))}
+                <td>
+                  {busy.has(sku.id) ? <span role="status">Updating {sku.id}…</span> :
+                    !sku.id || !Number.isFinite(sku.onHand) ? '—' : (
+                      <div className="stock-actions">
+                        <button type="button" className="btn btn-sm increase" title="Add 25 units"
+                          aria-label={`Add 25 units to ${sku.id}`}
+                          onClick={() => adjust(sku, 25, 'Quick restock')}>+25</button>
+                        <button type="button" className="btn btn-sm decrease" title="Remove up to 10 units"
+                          disabled={sku.onHand <= 0} aria-label={`Remove 10 units from ${sku.id}`}
+                          onClick={() => adjust(sku, -10, 'Cycle count deduction')}>-10</button>
+                        <button type="button" className="btn btn-sm" title="Custom adjustment"
+                          aria-label={`Adjust stock for ${sku.id}`} onClick={() => setEditing(sku.id)}>Custom</button>
+                      </div>
+                    )}
+                </td>
               </tr>
             ))}
           </tbody>
