@@ -205,11 +205,20 @@ export function updatePutAwayTask(taskId, { status } = {}) {
     err.code = 'INVALID_STATUS';
     throw err;
   }
-  if (status === 'completed' && !String(task.targetBin || '').trim()) {
-    const err = new Error('Destination bin (targetBin) is required to complete put-away task');
-    err.status = 400;
-    err.code = 'MISSING_TARGET_BIN';
-    throw err;
+  if (status === 'completed') {
+    if (!String(task.targetBin || '').trim()) {
+      const err = new Error('Destination bin (targetBin) is required to complete put-away task');
+      err.status = 400;
+      err.code = 'MISSING_TARGET_BIN';
+      throw err;
+    }
+    const po = db.purchaseOrders.find((p) => p.id === task.poId);
+    if (po && (po.status === 'qc_pending' || po.qcStatus !== 'passed')) {
+      const err = new Error(`Cannot complete put-away ${task.id} until purchase order ${po.id} passes QC`);
+      err.status = 400;
+      err.code = 'QC_NOT_PASSED';
+      throw err;
+    }
   }
   task.status = status;
   if (status === 'in_progress' && !task.startedAt) {
