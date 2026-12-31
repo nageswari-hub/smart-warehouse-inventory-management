@@ -175,7 +175,25 @@ export default function OutboundDashboard() {
           </form>
         )}
 
-        <div className="toolbar">
+        <div className="toolbar" style={{ flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {[
+              { label: 'All', value: '' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Picking', value: 'picking' },
+              { label: 'Packed', value: 'packing' },
+              { label: 'Dispatched', value: 'shipped' }
+            ].map((item) => (
+              <button
+                key={item.value || 'all'}
+                type="button"
+                className={`btn btn-sm ${statusFilter === item.value ? 'btn-primary' : ''}`}
+                onClick={() => setStatusFilter(item.value)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <input className="input" placeholder="Search order ID, customer, carrier, SKU..." style={{ minWidth: 240 }} value={search} onChange={(e) => setSearch(e.target.value)} />
           <select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">All Stages</option>
