@@ -1,14 +1,20 @@
 import { getDb, appendAudit } from '../../db/store.js';
+import {
+  calcUtilizationPct,
+  calcInventoryValue,
+  calcDelta,
+  sumField
+} from './analytics.js';
 
 export function getExecutiveSummary() {
   const db = getDb();
-  const totalCapacity = db.zones.reduce((sum, z) => sum + z.capacity, 0);
-  const totalUsed = db.zones.reduce((sum, z) => sum + z.used, 0);
-  const utilizationPct = totalCapacity ? Number(((totalUsed / totalCapacity) * 100).toFixed(1)) : 0;
+  const totalCapacity = sumField(db.zones, 'capacity');
+  const totalUsed = sumField(db.zones, 'used');
+  const utilizationPct = calcUtilizationPct(totalUsed, totalCapacity);
 
-  const totalInventoryValue = db.skus.reduce((sum, s) => sum + s.onHand * s.unitCost, 0);
-  const totalOnHandUnits = db.skus.reduce((sum, s) => sum + s.onHand, 0);
-  const totalReservedUnits = db.skus.reduce((sum, s) => sum + s.reserved, 0);
+  const totalInventoryValue = calcInventoryValue(db.skus);
+  const totalOnHandUnits = sumField(db.skus, 'onHand');
+  const totalReservedUnits = sumField(db.skus, 'reserved');
   const lowStockCount = db.skus.filter((s) => s.onHand <= s.reorderPoint).length;
   const deadStockCount = db.skus.filter((s) => s.daysSinceLastMove >= 60).length;
 
@@ -22,14 +28,14 @@ export function getExecutiveSummary() {
 
   return {
     kpis: {
-      totalInventoryValue: Math.round(totalInventoryValue),
+      totalInventoryValue,
       totalOnHandUnits,
       totalReservedUnits,
       utilizationPct,
       fillRatePct: latest.fillRate ?? 96.4,
-      fillRateDelta: Number(((latest.fillRate ?? 96.4) - (previous.fillRate ?? 96.1)).toFixed(1)),
+      fillRateDelta: calcDelta(latest.fillRate ?? 96.4, previous.fillRate ?? 96.1),
       onTimeShipPct: latest.onTimeShip ?? 95.2,
-      onTimeShipDelta: Number(((latest.onTimeShip ?? 95.2) - (previous.onTimeShip ?? 95.0)).toFixed(1)),
+      onTimeShipDelta: calcDelta(latest.onTimeShip ?? 95.2, previous.onTimeShip ?? 95.0),
       inventoryAccuracyPct: latest.accuracy ?? 98.9,
       lowStockCount,
       deadStockCount,
