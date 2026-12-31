@@ -29,10 +29,13 @@ export default function OutboundDashboard() {
   const [form, setForm] = useState({ customer: '', skuId: 'SKU-1001', qty: 5, priority: 'high', carrier: 'FedEx Ground' });
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const [ordersPage, setOrdersPage] = useState(1);
   const [dispatchesPage, setDispatchesPage] = useState(1);
 
   const loadData = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
     try {
       setError('');
       const [s, o, d] = await Promise.all([
@@ -45,6 +48,8 @@ export default function OutboundDashboard() {
       setDispatches(d);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -183,6 +188,14 @@ export default function OutboundDashboard() {
           <p className="card-sub">Manage sales orders, picking waves, and carrier dispatches</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={refreshing}
+            onClick={loadData}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </button>
           <button
             type="button"
             className={`btn btn-sm ${activeTab === 'orders' ? 'btn-primary' : ''}`}
